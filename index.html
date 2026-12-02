@@ -354,6 +354,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .main{isolation:isolate}.feedbgwrap{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
 #feedBg{position:absolute;inset:-30px;background-size:cover;background-position:center}
 #feedDim{position:absolute;inset:0}
+#wxCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .main.hasbg .feed{background:transparent}
 .main .feed .bub{font-size:var(--bubfs,16px)}
 .main.deco .msg:not(.me) .bub{background:var(--dOther,var(--other));color:var(--dOtherTxt,var(--txt))}
@@ -427,7 +428,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
   <div class="addch" id="addch">+ 채널 추가</div>
 </nav>
 <main class="main">
-  <div class="feedbgwrap"><div id="feedBg"></div><div id="feedDim"></div></div>
+  <div class="feedbgwrap"><div id="feedBg"></div><div id="feedDim"></div><canvas id="wxCanvas"></canvas></div>
   <div class="top">
     <button class="ham" id="ham" aria-label="채널 목록 열기"></button>
     <button class="iconbtn" id="peekBack" style="display:none" title="뒤로" aria-label="뒤로가기">←</button>
@@ -576,6 +577,11 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
       <div class="dlab">글자</div>
       <div class="dsub" style="margin-top:0">크기</div><div class="dseg" id="dSize"></div>
       <div class="dsub">글꼴</div><div class="dseg" id="dFont"></div>
+    </div>
+    <div class="dgrp">
+      <div class="dlab">날씨 효과 <span id="dWxNow"></span></div>
+      <div class="dseg" id="dWx"></div>
+      <p style="font-size:12px;color:var(--muted);margin:10px 0 0">자동: 서울 실제 날씨에 따라 눈·비, 맑은 가을(9~11월)엔 낙엽</p>
     </div>
     <div class="dgrp" id="dAdmin" style="display:none">
       <div class="dlab">이 채널 <span>관리자 · 모두에게 보여요</span></div>
@@ -1627,6 +1633,39 @@ function renderRx(col,m){const rx=rxOf(m);const ems=Object.keys(rx).filter(k=>rx
 function openRxPick(anchor,m){closeRxPick();const pk=document.createElement("div");pk.className="rxpick";pk.id="rxPick";RX.forEach(em=>{const b=document.createElement("button");b.textContent=em;b.onclick=e=>{e.stopPropagation();closeRxPick();toggleRx(m,em);};pk.appendChild(b);});const main=document.querySelector(".main");main.appendChild(pk);const r=anchor.getBoundingClientRect(),mr=main.getBoundingClientRect();let x=r.left-mr.left-pk.offsetWidth/2;x=Math.max(8,Math.min(x,mr.width-pk.offsetWidth-8));pk.style.left=x+"px";pk.style.top=Math.max(8,r.top-mr.top-pk.offsetHeight-6)+"px";setTimeout(()=>document.addEventListener("click",closeRxPick,{once:true}),0);}
 function closeRxPick(){const p=el("rxPick");if(p)p.remove();}
 
+
+
+// ===== 날씨 효과 (눈·비·낙엽) — 배경 위, 말풍선 아래. 설정은 이 기기에만 =====
+const WX_OPTS=[["auto","자동"],["snow","눈"],["rain","비"],["leaf","낙엽"],["off","끄기"]];
+let wxLive=null,wxMode="off",wxParts=[],wxRaf=0,wxW=0,wxH=0,wxLastFetch=0;
+function wxLabel(){if(!wxLive)return "날씨 확인 중";return "지금 서울 "+wxLive.t+"° · "+({snow:"눈",rain:"비",leaf:"낙엽",off:"효과 없음"})[wxLive.mode];}
+async function wxFetch(){if(Date.now()-wxLastFetch<30*60000&&wxLive)return;wxLastFetch=Date.now();
+  try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&current=weather_code,temperature_2m&timezone=Asia%2FSeoul");const j=await r.json();const c=j.current.weather_code,t=Math.round(j.current.temperature_2m);
+    const snow=[71,73,75,77,85,86].includes(c),rain=(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95;const mo=new Date().getMonth()+1;
+    wxLive={t,mode:snow?"snow":rain?"rain":((mo>=9&&mo<=11)&&c<=3?"leaf":"off")};}catch(e){wxLive={t:"-",mode:"off"};}
+  wxApply();try{if(el("decoOv").classList.contains("show"))el("dWxNow").textContent=(deco.wx||"auto")==="auto"?wxLabel():"";}catch(e){}}
+function wxWanted(){const w=deco.wx||"auto";if(w==="auto"){try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return "off";}catch(e){}return wxLive?wxLive.mode:"off";}return w;}
+function wxSize(){const cv=el("wxCanvas");if(!cv)return;const r=cv.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,2);wxW=r.width;wxH=r.height;cv.width=Math.max(1,wxW*d);cv.height=Math.max(1,wxH*d);cv.getContext("2d").setTransform(d,0,0,d,0,0);}
+function wxSpawn(k,init){const y=init?Math.random()*wxH:-20;
+  if(k==="snow")return{x:Math.random()*wxW,y,r:1.5+Math.random()*3,vy:.5+Math.random()*1.1,ph:Math.random()*6.28,sw:.4+Math.random()*.8};
+  if(k==="rain")return{x:Math.random()*wxW,y,l:10+Math.random()*12,vy:7+Math.random()*5};
+  const cols=["#E8892B","#C8551E","#D9A21B","#A8441C"];return{x:Math.random()*wxW,y,s:7+Math.random()*7,vy:.7+Math.random()*.9,ph:Math.random()*6.28,rot:Math.random()*6.28,vr:(Math.random()-.5)*.04,c:cols[Math.floor(Math.random()*cols.length)]};}
+function wxTick(){const cv=el("wxCanvas");if(!cv){wxRaf=0;return;}const ctx=cv.getContext("2d");ctx.clearRect(0,0,wxW,wxH);ctx.shadowColor=wxMode==="snow"?"rgba(0,0,0,.28)":"transparent";ctx.shadowBlur=wxMode==="snow"?2:0;
+  for(const p of wxParts){
+    if(wxMode==="snow"){p.ph+=.02;p.x+=Math.sin(p.ph)*p.sw;p.y+=p.vy;ctx.fillStyle="rgba(255,255,255,.92)";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill();}
+    else if(wxMode==="rain"){p.y+=p.vy;p.x-=1;ctx.strokeStyle="rgba(160,180,200,.7)";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+2,p.y-p.l);ctx.stroke();}
+    else{p.ph+=.015;p.x+=Math.sin(p.ph)*1.2;p.y+=p.vy;p.rot+=p.vr+Math.sin(p.ph)*.01;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.beginPath();ctx.moveTo(0,-p.s);ctx.quadraticCurveTo(p.s*.8,0,0,p.s);ctx.quadraticCurveTo(-p.s*.8,0,0,-p.s);ctx.fill();ctx.restore();}
+    if(p.y>wxH+20||p.x<-30||p.x>wxW+30)Object.assign(p,wxSpawn(wxMode,false));}
+  wxRaf=requestAnimationFrame(wxTick);}
+function wxStop(){if(wxRaf)cancelAnimationFrame(wxRaf);wxRaf=0;const cv=el("wxCanvas");if(cv)cv.getContext("2d").clearRect(0,0,cv.width,cv.height);}
+function wxApply(){const want=wxWanted();if((deco.wx||"auto")==="auto")wxFetch();
+  if(want==="off"||document.hidden){wxStop();wxMode=want;return;}
+  if(want!==wxMode||!wxParts.length){wxMode=want;wxSize();const n=want==="snow"?50:want==="rain"?60:20;wxParts=[];for(let i=0;i<n;i++)wxParts.push(wxSpawn(want,true));}
+  if(!wxRaf)wxTick();}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)wxStop();else wxApply();});
+addEventListener("resize",()=>{if(wxMode!=="off"){wxSize();wxParts=[];wxMode="";wxApply();}});
+setInterval(()=>{if((deco.wx||"auto")==="auto")wxFetch();},30*60000);
+
 // ===== 채팅방 꾸미기 (개인 설정은 이 기기 localStorage, 채널 이모지·기본 배경은 DB) =====
 const DECO_LS=LS+"_deco";
 let deco={};try{deco=JSON.parse(localStorage.getItem(DECO_LS))||{};}catch(e){deco={};}
@@ -1658,6 +1697,7 @@ function applyDeco(){
   ["square","kakao"].forEach(x=>main.classList.toggle("shape-"+x,deco.shape===x));
   const sz=SIZES.find(x=>x[0]===deco.size);if(sz)main.style.setProperty("--bubfs",sz[2]+"px");else main.style.removeProperty("--bubfs");
   ["round","jua","hand"].forEach(x=>main.classList.toggle("font-"+x,deco.font===x));
+  wxApply();
 }
 function bgTarget(){if(el("dRoomOnly").checked){deco.room=deco.room||{};deco.room[cur]=deco.room[cur]||{};return deco.room[cur];}deco.bg=deco.bg||{};return deco.bg;}
 function editBg(){return el("dRoomOnly").checked?((deco.room&&deco.room[cur])||{}):(deco.bg||{});}
@@ -1676,6 +1716,8 @@ function renderDecoUI(){
   chipRow(el("dShape"),SHAPES,x=>(deco.shape||"round")===x[0],x=>{deco.shape=x[0];});
   chipRow(el("dSize"),SIZES,x=>(deco.size||"m")===x[0],x=>{deco.size=x[0];});
   chipRow(el("dFont"),FONTS,x=>(deco.font||"base")===x[0],x=>{deco.font=x[0];});
+  chipRow(el("dWx"),WX_OPTS,x=>(deco.wx||"auto")===x[0],x=>{deco.wx=x[0];});
+  el("dWxNow").textContent=(deco.wx||"auto")==="auto"?wxLabel():"";
   const adm=isAdmin()&&!isDM(cur);el("dAdmin").style.display=adm?"":"none";
   if(adm)el("dEmoji").value=(chanDeco[cur]&&chanDeco[cur].emoji)||"";
 }
