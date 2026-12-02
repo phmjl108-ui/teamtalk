@@ -1252,9 +1252,9 @@ document.querySelectorAll(".gp").forEach(t=>t.onclick=()=>{const p=t.getAttribut
 function maybeOnboard(){try{if(!localStorage.getItem(LS+"_onboard")){guideAuto=true;el("guideSkip").checked=true;el("guideSkipRow").style.display="flex";setTimeout(()=>el("guideOv").classList.add("show"),500);}}catch(e){}}
 
 // 기능 업데이트 공지 (버전 올릴 때마다 모든 사용자에게 1회) — 관리자 전용 기능은 목록에 넣지 않음
-const NEWS_VER=8;
-const NEWS_TITLE="📢 공지", NEWS_SUB="12월 1일 대화 삭제 안내";
-const NEWS=["🙏  12월 1일 낮 1시 23분쯤, 그날 오전~점심 대화가 자동 정리 오류로 지워졌습니다. 불편을 드려 죄송합니다.","🔧  원인: 밤 11시 자동 정리가 서버 사정으로 몇 시간 늦게 실행되면서 낮에 돌았습니다.","✅  조치: 이제 정리가 늦게 실행돼도 그날 오전 6시 이후 대화는 지우지 않도록 고쳤습니다."];
+const NEWS_VER=9;
+const NEWS_TITLE="✨ 업데이트 안내", NEWS_SUB="이번에 이런 기능이 추가됐어요";
+const NEWS=["🎨  채팅방 꾸미기 — 더보기(⋯) → 채팅방 꾸미기: 테마·배경색·배경 사진·말풍선 색과 모양·글자 크기·글꼴","🖼  방마다 다른 배경도 가능('이 채팅방에만 적용')","❤️  공감 — 말풍선에 ❤️👍😂😮😢🙏 남기기(PC는 말풍선에 마우스, 폰은 꾹 누르기)","🙋  내 프로필에 상태 메시지·프로필 배경 사진","🗑  메시지를 지우면 '삭제된 메시지입니다'로 표시"];
 function showNews(){try{const seen=+(localStorage.getItem(LS+"_news")||0);if(seen>=NEWS_VER)return;try{el("newsOv").querySelector("h3").textContent=NEWS_TITLE;el("newsOv").querySelector("p").textContent=NEWS_SUB;}catch(e){}const ul=el("newsList");ul.innerHTML="";NEWS.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);});setTimeout(()=>el("newsOv").classList.add("show"),450);}catch(e){}}
 el("newsClose").onclick=()=>el("newsOv").classList.remove("show");
 el("newsDontShow").onclick=()=>{try{localStorage.setItem(LS+"_news",String(NEWS_VER));}catch(e){}el("newsOv").classList.remove("show");};
