@@ -361,6 +361,8 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .main.deco .msg.me .bub{background:var(--dMe,var(--me));color:var(--dMeTxt,var(--me-txt))}
 .main.hasbg .msg .meta,.main.hasbg .btime,.main.hasbg .sysmsg{color:var(--dMeta,var(--muted))}
 .main.hasbg .bunread{color:var(--dUnread);font-weight:800}
+.main.cname .msg .meta{color:var(--uName)}
+.main.cunread .bunread{color:var(--uUnread);font-weight:800}
 .main.shape-square .bub{border-radius:6px}
 .main.shape-kakao .bub{border-radius:14px}
 .main.shape-kakao .msg:not(.me) .bub{border-top-left-radius:3px}
@@ -577,6 +579,8 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
       <div class="dlab">글자</div>
       <div class="dsub" style="margin-top:0">크기</div><div class="dseg" id="dSize"></div>
       <div class="dsub">글꼴</div><div class="dseg" id="dFont"></div>
+      <div class="dsub">이름 색</div><div class="dscroll" id="dNameC"></div>
+      <div class="dsub">안 읽은 숫자 색</div><div class="dscroll" id="dUnreadC"></div>
     </div>
     <div class="dgrp">
       <div class="dlab">날씨 효과 <span id="dWxNow"></span></div>
@@ -1671,6 +1675,7 @@ const DECO_LS=LS+"_deco";
 let deco={};try{deco=JSON.parse(localStorage.getItem(DECO_LS))||{};}catch(e){deco={};}
 function saveDeco(){try{localStorage.setItem(DECO_LS,JSON.stringify(deco));}catch(e){}}
 const BG_COLORS=["#B2C7DA","#9BBBD4","#F7E7A1","#F9D5D3","#CDEBD8","#D9D2F0","#FFFFFF","#2B2F3A","#000000"];
+const TXT_COLORS=["#FFFFFF","#191F28","#8B95A1","#FEE500","#F7B500","#FF9500","#FF3B30","#FF6B9A","#007AFF","#34C759","#AF52DE"];
 const BUB_COLORS=["#FEE500","#007AFF","#34C759","#FF6B9A","#AF52DE","#FF9500","#FFFFFF","#E9E9EB","#3A3A3C","#1C1C1E"];
 const THEMES=[
  {id:"base",name:"기본",bg:null,me:null,other:null},
@@ -1697,6 +1702,8 @@ function applyDeco(){
   ["square","kakao"].forEach(x=>main.classList.toggle("shape-"+x,deco.shape===x));
   const sz=SIZES.find(x=>x[0]===deco.size);if(sz)main.style.setProperty("--bubfs",sz[2]+"px");else main.style.removeProperty("--bubfs");
   ["round","jua","hand"].forEach(x=>main.classList.toggle("font-"+x,deco.font===x));
+  main.classList.toggle("cname",!!deco.nameC);if(deco.nameC)main.style.setProperty("--uName",deco.nameC);else main.style.removeProperty("--uName");
+  main.classList.toggle("cunread",!!deco.unreadC);if(deco.unreadC)main.style.setProperty("--uUnread",deco.unreadC);else main.style.removeProperty("--uUnread");
   wxApply();
 }
 function bgTarget(){if(el("dRoomOnly").checked){deco.room=deco.room||{};deco.room[cur]=deco.room[cur]||{};return deco.room[cur];}deco.bg=deco.bg||{};return deco.bg;}
@@ -1716,6 +1723,8 @@ function renderDecoUI(){
   chipRow(el("dShape"),SHAPES,x=>(deco.shape||"round")===x[0],x=>{deco.shape=x[0];});
   chipRow(el("dSize"),SIZES,x=>(deco.size||"m")===x[0],x=>{deco.size=x[0];});
   chipRow(el("dFont"),FONTS,x=>(deco.font||"base")===x[0],x=>{deco.font=x[0];});
+  chipRow(el("dNameC"),[null].concat(TXT_COLORS),c=>(deco.nameC||null)===c,c=>{deco.nameC=c;},"sw");
+  chipRow(el("dUnreadC"),[null].concat(TXT_COLORS),c=>(deco.unreadC||null)===c,c=>{deco.unreadC=c;},"sw");
   chipRow(el("dWx"),WX_OPTS,x=>(deco.wx||"auto")===x[0],x=>{deco.wx=x[0];});
   el("dWxNow").textContent=(deco.wx||"auto")==="auto"?wxLabel():"";
   const adm=isAdmin()&&!isDM(cur);el("dAdmin").style.display=adm?"":"none";
