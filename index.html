@@ -359,6 +359,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .main.deco .msg:not(.me) .bub{background:var(--dOther,var(--other));color:var(--dOtherTxt,var(--txt))}
 .main.deco .msg.me .bub{background:var(--dMe,var(--me));color:var(--dMeTxt,var(--me-txt))}
 .main.hasbg .msg .meta,.main.hasbg .btime,.main.hasbg .sysmsg{color:var(--dMeta,var(--muted))}
+.main.hasbg .bunread{color:var(--dUnread);font-weight:800}
 .main.shape-square .bub{border-radius:6px}
 .main.shape-kakao .bub{border-radius:14px}
 .main.shape-kakao .msg:not(.me) .bub{border-top-left-radius:3px}
@@ -366,23 +367,44 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .main.font-round .feed{font-family:"Gowun Dodum",var(--font)}
 .main.font-jua .feed{font-family:"Jua",var(--font)}
 .main.font-hand .feed{font-family:"Nanum Pen Script",var(--font)}.main.font-hand .feed .bub{font-size:calc(var(--bubfs,16px) + 5px)}
-.decocard{max-width:420px;max-height:86vh;overflow:auto;text-align:left}
-.decosec{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--muted)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
-.chip.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;font-weight:700}
-.sw{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0}
-.sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
-.sw.none{background:repeating-linear-gradient(45deg,var(--panel) 0 5px,var(--line) 5px 6px)}
-.decorow{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}.decorow input[type=range]{flex:1}
-.decocard .chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
-.decoadmin{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}
-.decoadmin input[type=text]{width:90px}
-.card button.chip{width:auto;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--txt);font-weight:500;font-size:13px;margin:0}
-.card button.chip.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;font-weight:700}
-.card button.sw{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;margin:0}
-.card button.sw.none{background:repeating-linear-gradient(45deg,var(--panel) 0 5px,var(--line) 5px 6px)}
-.card button.sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+/* 꾸미기 창 — 토스 스타일 */
+#decoOv .decocard{max-width:440px;width:100%;padding:0;text-align:left;display:flex;flex-direction:column;max-height:88vh;overflow:hidden;border-radius:24px}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:22px 22px 6px}
+.dhead h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px}
+.dhead small{display:block;margin-top:4px;font-size:13px;color:var(--muted);font-weight:400}
+#decoOv button.dx{width:36px;height:36px;padding:0;border-radius:50%;background:var(--bg-2);color:var(--muted);font-size:18px;font-weight:400;flex-shrink:0}
+.dbody{overflow:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}
+.dgrp{padding:14px 22px}
+.dgrp+.dgrp{border-top:8px solid var(--bg-2)}
+.dlab{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;margin:0 0 12px;letter-spacing:-.2px}
+.dlab span{font-size:13px;color:var(--muted);font-weight:500}
+.dsub{font-size:13px;color:var(--muted);margin:14px 0 8px;font-weight:600}
+.dscroll{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}.dscroll::-webkit-scrollbar{display:none}
+#decoOv button.thc{width:76px;min-width:76px;flex-shrink:0;padding:0;background:none;color:var(--txt);font-size:12px;font-weight:600;border-radius:14px;text-align:center}
+.thprev{height:84px;border-radius:14px;border:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:5px;margin-bottom:6px;box-sizing:border-box}
+.thprev i{display:block;height:12px;border-radius:6px;width:62%}.thprev i.r{align-self:flex-end;width:52%}
+#decoOv button.thc.on .thprev{border:2px solid var(--accent);padding:9px 7px}
+#decoOv button.thc.on{color:var(--accent)}
+#decoOv button.sw{width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--line);flex-shrink:0;position:relative}
+#decoOv button.sw.none{background:var(--panel)!important}#decoOv button.sw.none::after{content:"";position:absolute;left:50%;top:4px;bottom:4px;width:1.5px;background:var(--muted-3);transform:rotate(45deg)}
+#decoOv button.sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+.dseg{display:flex;flex-direction:row;background:var(--bg-2);border-radius:12px;padding:4px;gap:4px}
+#decoOv .dseg button{flex:1;width:auto;padding:9px 0;border-radius:9px;background:none;color:var(--muted);font-size:14px;font-weight:600;min-width:0}
+#decoOv .dseg button.on{background:var(--panel);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.drow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
+.drow input[type=range]{flex:1;max-width:62%;accent-color:var(--accent)}
+.dtog{position:relative;width:48px;height:28px;flex-shrink:0}.dtog input{opacity:0;width:0;height:0;position:absolute}
+.dtog i{position:absolute;inset:0;background:var(--muted-3);border-radius:14px;transition:.2s;cursor:pointer}
+.dtog i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.dtog input:checked+i{background:var(--accent)}.dtog input:checked+i::after{transform:translateX(20px)}
+.dbtns{display:flex;gap:8px;margin-top:10px}
+#decoOv .dbtns button,#decoOv button.dsec{flex:1;width:auto;padding:12px;border-radius:12px;background:var(--bg-2);color:var(--txt);font-size:14px;font-weight:600}
+#decoOv input[type=text]{flex:1;max-width:120px;padding:10px 12px;border-radius:12px;border:0;background:var(--bg-2);font-size:15px;color:var(--txt);margin:0;text-align:center}
+.dfoot{display:flex;gap:8px;padding:12px 22px 20px;border-top:1px solid var(--line)}
+#decoOv .dfoot button{width:auto;padding:15px;border-radius:14px;font-size:16px;font-weight:700}
+#decoOv .dfoot button.ghostb{flex:0 0 auto;padding:15px 18px;background:var(--bg-2);color:var(--muted)}
+#decoOv .dfoot button.prim{flex:1;background:var(--accent);color:#fff}
+@media(max-width:720px){#decoOv{align-items:flex-end;padding:0}#decoOv .decocard{max-width:none;border-radius:24px 24px 0 0;max-height:90vh}.dfoot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
 /* 반응 */
 .rxbar{display:flex;flex-wrap:wrap;gap:4px;margin:3px 4px 0}
 .msg.me .rxbar{justify-content:flex-end}
@@ -532,29 +554,37 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 </div></div>
 
 <div class="ov" id="decoOv"><div class="card decocard">
-  <h3 style="text-align:center;margin-bottom:2px">🎨 채팅방 꾸미기</h3>
-  <p style="text-align:center;margin:0 0 6px;font-size:12px;color:var(--muted)">배경·말풍선·글꼴은 <b>내 기기에만</b> 적용돼요</p>
-  <div class="decosec">테마</div><div class="chips" id="dTheme"></div>
-  <div class="decosec">배경</div>
-  <label class="chk"><input type="checkbox" id="dRoomOnly"> 이 채팅방에만 적용</label>
-  <div class="chips" id="dBg"></div>
-  <div class="chips" style="margin-top:8px"><button type="button" class="chip" id="dBgPhoto">🖼 사진으로</button><button type="button" class="chip" id="dBgClear">배경 없음</button></div>
-  <div class="decorow">흐림 <input type="range" id="dBlur" min="0" max="20" step="1"></div>
-  <div class="decorow">어둡게 <input type="range" id="dDim" min="0" max="70" step="5"></div>
-  <input type="file" id="dBgFile" accept="image/*" style="display:none">
-  <div class="decosec">내 말풍선 색</div><div class="chips" id="dMe"></div>
-  <div class="decosec">상대 말풍선 색</div><div class="chips" id="dOther"></div>
-  <div class="decosec">말풍선 모양</div><div class="chips" id="dShape"></div>
-  <div class="decosec">글자 크기</div><div class="chips" id="dSize"></div>
-  <div class="decosec">글꼴</div><div class="chips" id="dFont"></div>
-  <div class="decoadmin" id="dAdmin" style="display:none">
-    <div class="decosec">관리자 · 이 채널 (모두에게 보임)</div>
-    <div class="decorow">채널 이모지 <input type="text" id="dEmoji" maxlength="4" placeholder="예: 🍀"><button type="button" class="chip" id="dEmojiSave">저장</button></div>
-    <div class="chips"><button type="button" class="chip" id="dChBgSet">지금 배경을 채널 기본 배경으로</button><button type="button" class="chip" id="dChBgClear">채널 기본 배경 해제</button></div>
-    <p style="font-size:12px;color:var(--muted);margin:6px 0 0">개인 배경을 정하지 않은 사람에게 이 배경이 보여요.</p>
+  <div class="dhead"><div><h3>채팅방 꾸미기</h3><small>배경·말풍선·글꼴은 이 기기에만 적용돼요</small></div><button type="button" class="dx" id="dX" aria-label="닫기">✕</button></div>
+  <div class="dbody">
+    <div class="dgrp"><div class="dlab">테마</div><div class="dscroll" id="dTheme"></div></div>
+    <div class="dgrp">
+      <div class="dlab">배경</div>
+      <label class="drow">이 채팅방에만 적용<span class="dtog"><input type="checkbox" id="dRoomOnly"><i></i></span></label>
+      <div class="dsub">색</div><div class="dscroll" id="dBg"></div>
+      <div class="dbtns"><button type="button" id="dBgPhoto">사진 고르기</button><button type="button" id="dBgClear">배경 없음</button></div>
+      <div class="drow">흐림<input type="range" id="dBlur" min="0" max="20" step="1"></div>
+      <div class="drow">어둡게<input type="range" id="dDim" min="0" max="70" step="5"></div>
+      <input type="file" id="dBgFile" accept="image/*" style="display:none">
+    </div>
+    <div class="dgrp">
+      <div class="dlab">말풍선</div>
+      <div class="dsub" style="margin-top:0">내 말풍선</div><div class="dscroll" id="dMe"></div>
+      <div class="dsub">상대 말풍선</div><div class="dscroll" id="dOther"></div>
+      <div class="dsub">모양</div><div class="dseg" id="dShape"></div>
+    </div>
+    <div class="dgrp">
+      <div class="dlab">글자</div>
+      <div class="dsub" style="margin-top:0">크기</div><div class="dseg" id="dSize"></div>
+      <div class="dsub">글꼴</div><div class="dseg" id="dFont"></div>
+    </div>
+    <div class="dgrp" id="dAdmin" style="display:none">
+      <div class="dlab">이 채널 <span>관리자 · 모두에게 보여요</span></div>
+      <div class="drow">채널 이모지<span style="display:flex;gap:8px;align-items:center"><input type="text" id="dEmoji" maxlength="4" placeholder="🍀"><button type="button" class="dsec" id="dEmojiSave" style="flex:0 0 auto;padding:10px 14px">저장</button></span></div>
+      <div class="dbtns"><button type="button" id="dChBgSet">지금 배경을 채널 기본으로</button><button type="button" id="dChBgClear">기본 배경 해제</button></div>
+      <p style="font-size:12px;color:var(--muted);margin:10px 0 0">개인 배경을 정하지 않은 사람에게 이 배경이 보여요.</p>
+    </div>
   </div>
-  <button class="ghost" id="dReset" style="margin-top:14px">꾸미기 초기화</button>
-  <button id="dClose">닫기</button>
+  <div class="dfoot"><button type="button" class="ghostb" id="dReset">초기화</button><button type="button" class="prim" id="dClose">완료</button></div>
 </div></div>
 <div class="ov" id="newsOv"><div class="card" style="text-align:left">
   <h3 style="text-align:center">✨ 업데이트 안내</h3>
@@ -1620,7 +1650,7 @@ function applyDeco(){
   const main=document.querySelector(".main");if(!main)return;
   const bg=curBg();const fb=el("feedBg"),fd=el("feedDim");
   if(bg&&(bg.color||bg.img)){main.classList.add("hasbg");fb.style.backgroundColor=bg.color||"#000";fb.style.backgroundImage=bg.img?"url("+bg.img+")":"";fb.style.filter=bg.img&&bg.blur?"blur("+bg.blur+"px)":"";fd.style.background=bg.dim?"rgba(0,0,0,"+(bg.dim/100)+")":"";
-    const dark=bg.img?((bg.dim||0)>=30):lum(bg.color)<.35;main.style.setProperty("--dMeta",dark?"rgba(255,255,255,.85)":"rgba(0,0,0,.55)");}
+    const dark=bg.img?((bg.dim||0)>=30):lum(bg.color)<.35;main.style.setProperty("--dMeta",dark?"rgba(255,255,255,.85)":"rgba(0,0,0,.55)");main.style.setProperty("--dUnread",dark?"#FEE500":"#C47A00");}
   else{main.classList.remove("hasbg");fb.style.backgroundImage="";fb.style.backgroundColor="";fb.style.filter="";fd.style.background="";main.style.removeProperty("--dMeta");}
   const hasBub=!!(deco.me||deco.other);main.classList.toggle("deco",hasBub);
   if(deco.me){main.style.setProperty("--dMe",deco.me);main.style.setProperty("--dMeTxt",txtOn(deco.me));}else{main.style.removeProperty("--dMe");main.style.removeProperty("--dMeTxt");}
@@ -1631,14 +1661,18 @@ function applyDeco(){
 }
 function bgTarget(){if(el("dRoomOnly").checked){deco.room=deco.room||{};deco.room[cur]=deco.room[cur]||{};return deco.room[cur];}deco.bg=deco.bg||{};return deco.bg;}
 function editBg(){return el("dRoomOnly").checked?((deco.room&&deco.room[cur])||{}):(deco.bg||{});}
-function chipRow(box,items,isOn,onPick,swatch){box.innerHTML="";items.forEach(it=>{const b=document.createElement("button");b.type="button";if(swatch){b.className="sw"+(it?"":" none")+(isOn(it)?" on":"");if(it)b.style.background=it;b.title=it||"없음";}else{b.className="chip"+(isOn(it)?" on":"");b.textContent=it[1]||it.name;}b.onclick=()=>{onPick(it);saveDeco();applyDeco();renderDecoUI();};box.appendChild(b);});}
+function chipRow(box,items,isOn,onPick,mode){box.innerHTML="";items.forEach(it=>{const b=document.createElement("button");b.type="button";
+  if(mode==="sw"){b.className="sw"+(it?"":" none")+(isOn(it)?" on":"");if(it)b.style.background=it;b.title=it||"기본";b.setAttribute("aria-label",it||"기본 색");}
+  else if(mode==="theme"){b.className="thc"+(isOn(it)?" on":"");const bg=it.bg?it.bg.color:"var(--bg)",me2=it.me||"var(--me)",ot=it.other||"var(--other)";b.innerHTML='<div class="thprev" style="background:'+bg+'"><i style="background:'+ot+'"></i><i class="r" style="background:'+me2+'"></i><i style="background:'+ot+';width:44%"></i></div>'+it.name;}
+  else{b.className=isOn(it)?"on":"";b.textContent=it[1];}
+  b.onclick=()=>{onPick(it);saveDeco();applyDeco();renderDecoUI();};box.appendChild(b);});}
 function renderDecoUI(){
   const eb=editBg();
-  chipRow(el("dTheme"),THEMES,t=>deco.theme===t.id,t=>{deco.theme=t.id;deco.me=t.me;deco.other=t.other;const tg=bgTarget();delete tg.img;tg.color=t.bg?t.bg.color:null;tg.blur=0;tg.dim=0;});
-  chipRow(el("dBg"),BG_COLORS,c=>!eb.img&&eb.color===c,c=>{const tg=bgTarget();tg.color=c;delete tg.img;deco.theme=null;},true);
+  chipRow(el("dTheme"),THEMES,t=>deco.theme?deco.theme===t.id:(t.id==="base"&&!deco.me&&!deco.other&&!(deco.bg&&(deco.bg.color||deco.bg.img))),t=>{deco.theme=t.id;deco.me=t.me;deco.other=t.other;const tg=bgTarget();delete tg.img;tg.color=t.bg?t.bg.color:null;tg.blur=0;tg.dim=0;},"theme");
+  chipRow(el("dBg"),BG_COLORS,c=>!eb.img&&eb.color===c,c=>{const tg=bgTarget();tg.color=c;delete tg.img;deco.theme=null;},"sw");
   el("dBlur").value=eb.blur||0;el("dDim").value=eb.dim||0;
-  chipRow(el("dMe"),[null].concat(BUB_COLORS),c=>(deco.me||null)===c,c=>{deco.me=c;deco.theme=null;},true);
-  chipRow(el("dOther"),[null].concat(BUB_COLORS),c=>(deco.other||null)===c,c=>{deco.other=c;deco.theme=null;},true);
+  chipRow(el("dMe"),[null].concat(BUB_COLORS),c=>(deco.me||null)===c,c=>{deco.me=c;deco.theme=null;},"sw");
+  chipRow(el("dOther"),[null].concat(BUB_COLORS),c=>(deco.other||null)===c,c=>{deco.other=c;deco.theme=null;},"sw");
   chipRow(el("dShape"),SHAPES,x=>(deco.shape||"round")===x[0],x=>{deco.shape=x[0];});
   chipRow(el("dSize"),SIZES,x=>(deco.size||"m")===x[0],x=>{deco.size=x[0];});
   chipRow(el("dFont"),FONTS,x=>(deco.font||"base")===x[0],x=>{deco.font=x[0];});
@@ -1646,7 +1680,7 @@ function renderDecoUI(){
   if(adm)el("dEmoji").value=(chanDeco[cur]&&chanDeco[cur].emoji)||"";
 }
 el("decoBtn").onclick=()=>{el("dRoomOnly").checked=!!(deco.room&&deco.room[cur]&&(deco.room[cur].color||deco.room[cur].img));renderDecoUI();el("decoOv").classList.add("show");};
-el("dClose").onclick=()=>el("decoOv").classList.remove("show");
+el("dClose").onclick=()=>el("decoOv").classList.remove("show");el("dX").onclick=()=>el("decoOv").classList.remove("show");
 el("decoOv").onclick=e=>{if(e.target===el("decoOv"))el("decoOv").classList.remove("show");};
 el("dRoomOnly").onchange=()=>{if(!el("dRoomOnly").checked&&deco.room&&deco.room[cur]){delete deco.room[cur];saveDeco();applyDeco();}renderDecoUI();};
 el("dBgPhoto").onclick=()=>el("dBgFile").click();
