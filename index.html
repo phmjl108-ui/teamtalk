@@ -395,7 +395,18 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 #decoOv .dseg button{flex:1;width:auto;padding:9px 0;border-radius:9px;background:none;color:var(--muted);font-size:14px;font-weight:600;min-width:0}
 #decoOv .dseg button.on{background:var(--panel);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .drow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
-.drow input[type=range]{flex:1;max-width:62%;accent-color:var(--accent)}
+.drow input[type=range]{flex:1;max-width:62%;-webkit-appearance:none;appearance:none;height:28px;background:transparent;margin:0;cursor:pointer;--p:0%}
+.drow input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p),var(--bg-2) var(--p))}
+.drow input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--bg-2)}
+.drow input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.drow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.04);margin-top:-9px}
+.drow input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+.drow input[type=range]:focus-visible{outline:none}.drow input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(49,130,246,.35),0 1px 4px rgba(0,0,0,.22)}
+.bgreq{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);max-width:220px}
+.bgreq .bgp{width:200px;height:120px;border-radius:10px;background-size:cover;background-position:center}
+.bgreq .bgt{font-size:14px;color:var(--txt);font-weight:600}
+.bgreq button{border:0;border-radius:10px;padding:10px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.bgreq button.done{background:var(--bg-2);color:var(--muted)}
 .dtog{position:relative;width:48px;height:28px;flex-shrink:0}.dtog input{opacity:0;width:0;height:0;position:absolute}
 .dtog i{position:absolute;inset:0;background:var(--muted-3);border-radius:14px;transition:.2s;cursor:pointer}
 .dtog i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
@@ -565,6 +576,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
       <label class="drow">이 채팅방에만 적용<span class="dtog"><input type="checkbox" id="dRoomOnly"><i></i></span></label>
       <div class="dsub">색</div><div class="dscroll" id="dBg"></div>
       <div class="dbtns"><button type="button" id="dBgPhoto">사진 고르기</button><button type="button" id="dBgClear">배경 없음</button></div>
+      <div class="dbtns"><button type="button" id="dBgReq">이 배경 같이 쓰자고 요청하기</button></div>
       <div class="drow">흐림<input type="range" id="dBlur" min="0" max="20" step="1"></div>
       <div class="drow">어둡게<input type="range" id="dDim" min="0" max="70" step="5"></div>
       <input type="file" id="dBgFile" accept="image/*" style="display:none">
@@ -988,7 +1000,11 @@ function renderFeed(){
       else if(a.kind==="video"){const vv=document.createElement("video");vv.className="photo";vv.src=a.data;vv.muted=true;vv.loop=true;vv.autoplay=true;vv.playsInline=true;vv.setAttribute("playsinline","");vv.setAttribute("muted","");vv.onended=()=>{try{vv.currentTime=0;vv.play();}catch(e){}};vv.onclick=()=>openViewer(a.data,a.name||"anim","video");cnodes.push(vv);}
       else{const lk=document.createElement("div");lk.className="filechip";lk.textContent="📎 "+(a.name||"파일")+(a.size?" ("+fmtSize(a.size)+")":"");lk.onclick=()=>openViewer(a.data,a.name||"파일","file");cnodes.push(lk);}
     });
-    if(m.t){const b=document.createElement("div");b.className="bub";renderText(b,m.t);cnodes.push(b);}
+    if(m.bgReq&&!m.__gone){const bq=m.bgReq,c=document.createElement("div");c.className="bgreq";const pv=document.createElement("div");pv.className="bgp";pv.style.backgroundColor=bq.color||"#000";if(bq.img)pv.style.backgroundImage="url("+bq.img+")";if(bq.dim)pv.style.boxShadow="inset 0 0 0 200px rgba(0,0,0,"+(bq.dim/100)+")";
+      const tx=document.createElement("div");tx.className="bgt";tx.textContent=mine?"배경 적용 요청을 보냈어요":(m.u+" 님이 배경을 같이 쓰자고 해요");c.appendChild(pv);c.appendChild(tx);
+      if(!mine){const bt=document.createElement("button");bt.type="button";bt.textContent="내 배경으로 적용";bt.onclick=e=>{e.stopPropagation();deco.bg=Object.assign({},bq);deco.theme=null;if(deco.room)delete deco.room[cur];saveDeco();applyDeco();bt.textContent="적용했어요";bt.classList.add("done");};c.appendChild(bt);}
+      cnodes.push(c);}
+    else if(m.t){const b=document.createElement("div");b.className="bub";renderText(b,m.t);cnodes.push(b);}
     const info=document.createElement("div");info.className="binfo";
     const un=unreadOfMsg(m,members);if(un>0){const c=document.createElement("span");c.className="bunread";c.textContent=un;info.appendChild(c);}
     if(m.ts){const tm=document.createElement("span");tm.className="btime";tm.textContent=new Date(m.ts).toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"});info.appendChild(tm);}
@@ -1306,7 +1322,7 @@ function loadNset(){try{const s=JSON.parse(localStorage.getItem(NSET_LS));if(s&&
 function saveNset(){try{localStorage.setItem(NSET_LS,JSON.stringify(nset));}catch(e){}}
 function applyNotifPos(){const w=el("toasts");if(w)w.classList.toggle("pos-top",nset.pos==="top");}
 function matchKeyword(text){if(!text||!nset.keywords.length)return null;const low=(""+text).toLowerCase();for(const k of nset.keywords){if(k&&low.indexOf(k.toLowerCase())>=0)return k;}return null;}
-function quickSendTo(k,text){const v=(text||"").trim();if(!v||!db||!me)return false;if(banned&&banned[clientId]){applyBan();return false;}const msg={u:me,cid:clientId,t:v,ts:Date.now()};db.ref(msgPath(k)).push(msg);const prev=v.slice(0,40);if(isDM(k)){const pid=dmPeerOf(k);const t=Date.now();if(pid){db.ref("dmIndex/"+clientId+"/"+pid).update({name:(profiles[pid]&&profiles[pid].name)||"대화",ts:t});db.ref("dmIndex/"+pid+"/"+clientId).update({name:me,ts:t});}}else{try{bumpSeq(k);}catch(e){}db.ref("meta/"+k+"/last").set({u:me,t:prev,ts:Date.now()});}return true;}
+function quickSendTo(k,text,extra){const v=(text||"").trim();if(!v||!db||!me)return false;if(banned&&banned[clientId]){applyBan();return false;}const msg=Object.assign({u:me,cid:clientId,t:v,ts:Date.now()},extra||{});db.ref(msgPath(k)).push(msg);const prev=v.slice(0,40);if(isDM(k)){const pid=dmPeerOf(k);const t=Date.now();if(pid){db.ref("dmIndex/"+clientId+"/"+pid).update({name:(profiles[pid]&&profiles[pid].name)||"대화",ts:t});db.ref("dmIndex/"+pid+"/"+clientId).update({name:me,ts:t});}}else{try{bumpSeq(k);}catch(e){}db.ref("meta/"+k+"/last").set({u:me,t:prev,ts:Date.now()});}return true;}
 const ADMIN_NAME="혜밍웨이";
 function isAdmin(){return me===ADMIN_NAME;}
 function refreshAdminBtn(){el("adminBtn").style.display=isAdmin()?"":"none";}
@@ -1717,7 +1733,7 @@ function renderDecoUI(){
   const eb=editBg();
   chipRow(el("dTheme"),THEMES,t=>deco.theme?deco.theme===t.id:(t.id==="base"&&!deco.me&&!deco.other&&!(deco.bg&&(deco.bg.color||deco.bg.img))),t=>{deco.theme=t.id;deco.me=t.me;deco.other=t.other;const tg=bgTarget();delete tg.img;tg.color=t.bg?t.bg.color:null;tg.blur=0;tg.dim=0;},"theme");
   chipRow(el("dBg"),BG_COLORS,c=>!eb.img&&eb.color===c,c=>{const tg=bgTarget();tg.color=c;delete tg.img;deco.theme=null;},"sw");
-  el("dBlur").value=eb.blur||0;el("dDim").value=eb.dim||0;
+  el("dBlur").value=eb.blur||0;el("dDim").value=eb.dim||0;rngFill();el("dBgReq").disabled=!(curBg()&&(curBg().color||curBg().img));
   chipRow(el("dMe"),[null].concat(BUB_COLORS),c=>(deco.me||null)===c,c=>{deco.me=c;deco.theme=null;},"sw");
   chipRow(el("dOther"),[null].concat(BUB_COLORS),c=>(deco.other||null)===c,c=>{deco.other=c;deco.theme=null;},"sw");
   chipRow(el("dShape"),SHAPES,x=>(deco.shape||"round")===x[0],x=>{deco.shape=x[0];});
@@ -1737,8 +1753,12 @@ el("dRoomOnly").onchange=()=>{if(!el("dRoomOnly").checked&&deco.room&&deco.room[
 el("dBgPhoto").onclick=()=>el("dBgFile").click();
 el("dBgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const img=await shrink(f,1400,0.7);const tg=bgTarget();tg.img=img;deco.theme=null;saveDeco();applyDeco();renderDecoUI();}catch(err){alert("사진을 불러오지 못했어요.");}};
 el("dBgClear").onclick=()=>{if(el("dRoomOnly").checked){if(deco.room)delete deco.room[cur];el("dRoomOnly").checked=false;}else deco.bg=null;deco.theme=null;saveDeco();applyDeco();renderDecoUI();};
-el("dBlur").oninput=()=>{const tg=bgTarget();tg.blur=+el("dBlur").value;saveDeco();applyDeco();};
-el("dDim").oninput=()=>{const tg=bgTarget();tg.dim=+el("dDim").value;saveDeco();applyDeco();};
+function rngFill(){["dBlur","dDim"].forEach(id=>{const r=el(id);r.style.setProperty("--p",((r.value-r.min)/(r.max-r.min)*100)+"%");});}
+el("dBgReq").onclick=()=>{const b=curBg();if(!b||!(b.color||b.img)){alert("먼저 배경을 정해 주세요.");return;}if(!confirm("지금 채팅방에 이 배경을 보내서, 다른 사람이 눌러 바로 적용할 수 있게 할까요?"))return;
+  const r={};if(b.color)r.color=b.color;if(b.img)r.img=b.img;if(b.blur)r.blur=b.blur;if(b.dim)r.dim=b.dim;
+  if(quickSendTo(cur,"🖼 제 채팅방 배경 같이 써요",{bgReq:r})){el("decoOv").classList.remove("show");}};
+el("dBlur").oninput=()=>{rngFill();const tg=bgTarget();tg.blur=+el("dBlur").value;saveDeco();applyDeco();};
+el("dDim").oninput=()=>{rngFill();const tg=bgTarget();tg.dim=+el("dDim").value;saveDeco();applyDeco();};
 el("dReset").onclick=()=>{if(!confirm("이 기기의 꾸미기 설정을 모두 초기화할까요?"))return;deco={};saveDeco();el("dRoomOnly").checked=false;applyDeco();renderDecoUI();};
 el("dEmojiSave").onclick=()=>{if(!isAdmin()||isDM(cur)||!db)return;const v=(el("dEmoji").value||"").trim();db.ref("chanDeco/"+cur+"/emoji").set(v||null);};
 el("dChBgSet").onclick=async()=>{if(!isAdmin()||isDM(cur)||!db)return;const b=(deco.room&&deco.room[cur])||deco.bg;if(!b||!(b.color||b.img)){alert("먼저 위에서 배경을 골라 주세요.");return;}db.ref("chanDeco/"+cur+"/bg").set({color:b.color||null,img:b.img||null,blur:b.blur||0,dim:b.dim||0});alert("이 채널의 기본 배경으로 지정했어요.");};
