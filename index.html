@@ -132,6 +132,12 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .pav{width:88px;height:88px;border-radius:50%;background:var(--accent);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:600;cursor:pointer;position:relative}
 .pav::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-size:16px;background:var(--panel);border-radius:50%;padding:3px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #peerAv::after{content:none}
+#peerAv{width:120px;height:120px;font-size:44px}#peerAv.hasimg{cursor:zoom-in!important}
+#cropBox{width:260px;height:260px;margin:6px auto 10px;border-radius:50%;overflow:hidden;position:relative;background:#111;touch-action:none;cursor:grab;box-shadow:0 0 0 1px var(--line)}
+#cropBox:active{cursor:grabbing}
+#cropImg{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none;max-width:none;max-height:none}
+#cropOv .drow{padding:0 4px}
+.vbody img.vbig{width:min(92vw,80vh,640px);height:auto;max-height:none;border-radius:16px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;display:none}.scrim.show{display:block}
 .toasts{position:fixed;bottom:84px;right:12px;z-index:60;display:flex;flex-direction:column;gap:8px;max-width:320px;width:calc(100% - 24px);pointer-events:none}
 .toast{pointer-events:auto;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:.5px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:11px 30px 11px 14px;cursor:pointer;position:relative;animation:tin .22s ease}
@@ -497,9 +503,18 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
   <button class="ghost" id="shareClose">닫기</button>
 </div></div>
 
+<div class="ov" id="cropOv" style="z-index:45"><div class="card" style="max-width:340px">
+  <h3>프로필 사진 조절</h3>
+  <div id="cropBox"><img id="cropImg" alt=""></div>
+  <p class="pnote" style="text-align:center;margin:0 0 6px">사진을 끌어서 위치를, 아래 막대로 크기를 맞추세요</p>
+  <div class="drow"><span>크기</span><input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1"></div>
+  <button id="cropOk">적용</button>
+  <button class="ghost" id="cropCancel">취소</button>
+</div></div>
 <div class="ov" id="profileOv"><div class="card">
   <h3>내 프로필</h3>
   <div class="pavwrap"><div class="pav" id="pavPreview"></div></div>
+  <div class="chips" style="justify-content:center;margin:-4px 0 10px"><button type="button" class="chip" id="pCropBtn" style="display:none">✂️ 위치·크기 조절</button></div>
   <input type="text" id="pName" placeholder="대화명">
   <input type="text" id="pStatus" placeholder="상태 메시지 (예: 오늘도 화이팅)" maxlength="60">
   <div class="chips" style="justify-content:center;margin:4px 0 8px"><button type="button" class="chip" id="pBgBtn">🖼 프로필 배경 사진</button><button type="button" class="chip" id="pBgClear">배경 지우기</button></div>
@@ -1202,9 +1217,25 @@ function updNotifBtn(){const b=el("notifBtn");if(!b)return;if(!("Notification"in
 window.addEventListener("focus",()=>{if(cur&&db){markSeen(cur);renderCh();}});
 
 // 프로필
-el("nameBtn").onclick=()=>{el("pName").value=me;const mp=profiles[clientId]||{};el("pStatus").value=mp.status||"";myBgImg=mp.bgImg||null;el("pBgBtn").textContent=myBgImg?"🖼 프로필 배경 바꾸기":"🖼 프로필 배경 사진";const pv=el("pavPreview");if(myImg){pv.style.backgroundImage="url("+myImg+")";pv.textContent="";}else{pv.style.backgroundImage="";pv.textContent=init(me);pv.style.backgroundColor=avatarColor(me);}el("pErr").textContent="";el("profileOv").classList.add("show");};
+el("nameBtn").onclick=()=>{el("pName").value=me;const mp=profiles[clientId]||{};el("pStatus").value=mp.status||"";myBgImg=mp.bgImg||null;el("pBgBtn").textContent=myBgImg?"🖼 프로필 배경 바꾸기":"🖼 프로필 배경 사진";const pv=el("pavPreview");if(myImg){pv.style.backgroundImage="url("+myImg+")";pv.textContent="";}else{pv.style.backgroundImage="";pv.textContent=init(me);pv.style.backgroundColor=avatarColor(me);}el("pErr").textContent="";el("pCropBtn").style.display=myImg?"":"none";el("profileOv").classList.add("show");};
 el("pavPreview").onclick=()=>el("profileFile").click();
-el("profileFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{myImg=await shrink(f,160,0.7);const pv=el("pavPreview");pv.style.backgroundImage="url("+myImg+")";pv.textContent="";}catch(err){el("pErr").textContent="사진을 불러오지 못했습니다.";}};
+el("profileFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{cropOpen(await shrink(f,1400,0.9));}catch(err){el("pErr").textContent="사진을 불러오지 못했습니다.";}};
+// ===== 프사 위치·크기 조절 =====
+const CB=260;let crop={};
+function cropOpen(src){const im=new Image();im.onload=()=>{const base=Math.max(CB/im.width,CB/im.height);crop={im,iw:im.width,ih:im.height,z:1,base,x:(CB-im.width*base)/2,y:(CB-im.height*base)/2};const ci=el("cropImg");ci.src=src;ci.style.width=im.width+"px";ci.style.height=im.height+"px";el("cropZoom").value=1;cropDraw();el("cropOv").classList.add("show");};im.onerror=()=>{el("pErr").textContent="사진을 불러오지 못했습니다.";};im.src=src;}
+function cropDraw(){const s=crop.base*crop.z,w=crop.iw*s,h=crop.ih*s;crop.x=Math.min(0,Math.max(CB-w,crop.x));crop.y=Math.min(0,Math.max(CB-h,crop.y));el("cropImg").style.transform="translate("+crop.x+"px,"+crop.y+"px) scale("+s+")";const zr=el("cropZoom");zr.style.setProperty("--p",((crop.z-1)/3*100)+"%");}
+function cropZoomTo(z,cx,cy){z=Math.min(4,Math.max(1,z));const s0=crop.base*crop.z,s1=crop.base*z;crop.x=cx-(cx-crop.x)*s1/s0;crop.y=cy-(cy-crop.y)*s1/s0;crop.z=z;el("cropZoom").value=z;cropDraw();}
+(()=>{const box=el("cropBox"),pts=new Map();let d0=0,z0=1;
+  box.onpointerdown=e=>{try{box.setPointerCapture(e.pointerId);}catch(x){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const[a,b]=[...pts.values()];d0=Math.hypot(a.x-b.x,a.y-b.y)||1;z0=crop.z;}};
+  box.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;if(pts.size===1){crop.x+=e.clientX-p.x;crop.y+=e.clientY-p.y;cropDraw();}p.x=e.clientX;p.y=e.clientY;
+    if(pts.size===2){const[a,b]=[...pts.values()];const r=box.getBoundingClientRect();cropZoomTo(z0*Math.hypot(a.x-b.x,a.y-b.y)/d0,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);}};
+  box.onpointerup=box.onpointercancel=e=>{pts.delete(e.pointerId);};
+  box.addEventListener("wheel",e=>{e.preventDefault();const r=box.getBoundingClientRect();cropZoomTo(crop.z*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top);},{passive:false});})();
+el("cropZoom").oninput=()=>cropZoomTo(+el("cropZoom").value,CB/2,CB/2);
+el("cropCancel").onclick=()=>el("cropOv").classList.remove("show");
+el("cropOk").onclick=()=>{const s=crop.base*crop.z,O=480,c=document.createElement("canvas");c.width=O;c.height=O;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,O,O);g.drawImage(crop.im,-crop.x/s,-crop.y/s,CB/s,CB/s,0,0,O,O);
+  myImg=c.toDataURL("image/jpeg",0.85);const pv=el("pavPreview");pv.style.backgroundImage="url("+myImg+")";pv.textContent="";el("pCropBtn").style.display="";el("cropOv").classList.remove("show");};
+el("pCropBtn").onclick=()=>{if(myImg)cropOpen(myImg);};
 el("pSave").onclick=()=>{const nn=el("pName").value.trim();if(!nn){el("pErr").textContent="대화명을 입력하세요.";return;}const old=me;me=nn;clientId=nameKey(me);el("myName").textContent=me;refreshAdminBtn();applyBan();syncWatchers();try{localStorage.setItem(LS,JSON.stringify({nick:me,img:myImg}))}catch(e){}db.ref("profiles/"+clientId).update({name:me,img:myImg||null,status:(el("pStatus").value||"").trim()||null,bgImg:myBgImg||null});if(old!==nn)db.ref(msgPath(cur)).push({sys:true,t:old+"님이 이름을 "+nn+"(으)로 변경했습니다",ts:Date.now()});el("profileOv").classList.remove("show");};
 el("pClose").onclick=()=>el("profileOv").classList.remove("show");
 let myBgImg=null;
@@ -1217,7 +1248,7 @@ function openPeer(cid,name){
   // 신원은 이름 기준 → 이름이 있으면 이름키를, 없으면(옛 메시지) 저장된 cid를 사용
   let pid = name ? nameKey(name) : cid;
   const prof=(pid&&profiles[pid])||(name?(Object.values(profiles).find(v=>v&&v.name===name)||{}):{});const nm=prof.name||name||"사용자";
-  const av=el("peerAv");if(prof.img){av.style.backgroundImage="url("+prof.img+")";av.textContent="";}else{av.style.backgroundImage="";av.textContent=init(nm);av.style.backgroundColor=avatarColor(nm);}
+  const av=el("peerAv");av.classList.toggle("hasimg",!!prof.img);av.onclick=prof.img?()=>{openViewer(prof.img,nm+" 프로필.jpg","image");setTimeout(()=>{const vi=document.querySelector(".vbody img");if(vi)vi.classList.add("vbig");},0);}:null;if(prof.img){av.style.backgroundImage="url("+prof.img+")";av.textContent="";}else{av.style.backgroundImage="";av.textContent=init(nm);av.style.backgroundColor=avatarColor(nm);}
   el("peerName").textContent=nm;
   el("peerStatus").textContent=prof.status||"";el("peerStatus").style.display=prof.status?"":"none";
   el("peerBg").style.backgroundImage=prof.bgImg?"url("+prof.bgImg+")":"";el("peerBg").style.display=prof.bgImg?"":"none";
