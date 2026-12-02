@@ -351,10 +351,9 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 #bossScreen .bx-tabs .bx-status{margin-left:auto;color:#666;font-size:11.5px}
 
 /* ===== 채팅방 꾸미기 ===== */
-.feedbgwrap{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.main{isolation:isolate}.feedbgwrap{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
 #feedBg{position:absolute;inset:-30px;background-size:cover;background-position:center}
 #feedDim{position:absolute;inset:0}
-.main>*:not(.feedbgwrap){position:relative;z-index:1}
 .main.hasbg .feed{background:transparent}
 .main .feed .bub{font-size:var(--bubfs,16px)}
 .main.deco .msg:not(.me) .bub{background:var(--dOther,var(--other));color:var(--dOtherTxt,var(--txt))}
@@ -384,8 +383,6 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .card button.sw{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;margin:0}
 .card button.sw.none{background:repeating-linear-gradient(45deg,var(--panel) 0 5px,var(--line) 5px 6px)}
 .card button.sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
-/* 메시지 버튼 줄은 말풍선 위에 떠 있게(자리 차지 안 함 → 말풍선이 좁아지지 않음) */
-.msg{position:relative}.msg .msgacts{position:absolute;top:-16px;right:0;z-index:5}.msg.me .msgacts{right:auto;left:0}
 /* 반응 */
 .rxbar{display:flex;flex-wrap:wrap;gap:4px;margin:3px 4px 0}
 .msg.me .rxbar{justify-content:flex-end}
