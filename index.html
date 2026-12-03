@@ -113,6 +113,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .composer #input::-webkit-scrollbar{display:none;width:0;height:0}
 .composer #input::-webkit-resizer{display:none}
 .composer #input:focus{outline:none;box-shadow:0 0 0 2px var(--accent)}
+.composer .emobtn{background:transparent;border:0;color:var(--muted);width:36px;height:40px;cursor:pointer;flex-shrink:0;padding:0;display:flex;align-items:center;justify-content:center}.composer .emobtn:hover{color:var(--accent)}
 .composer .send{width:40px;height:40px;border:0;border-radius:50%;background:var(--accent);color:#fff;cursor:pointer;font-size:0;flex-shrink:0;padding:0;display:flex;align-items:center;justify-content:center}
 .composer .send::after{content:"↑";font-size:19px;font-weight:700;line-height:1}
 .composer .send:disabled{background:var(--muted-3)}
@@ -494,6 +495,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
     <div class="mentionpop" id="mentionPop"></div>
     <button type="button" class="attach" id="attachBtn" title="이미지·파일 첨부">＋</button>
     <textarea id="input" rows="1" placeholder="메시지 입력…" autocomplete="off" disabled></textarea>
+    <button type="button" class="emobtn" id="emoBtn" title="이모지" aria-label="이모지"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zM8.5 8a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm7 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM12 18c-2.6 0-4.8-1.6-5.6-4h11.2c-.8 2.4-3 4-5.6 4z"/></svg></button>
     <button type="submit" class="send" disabled>보내기</button>
   </form>
 </main>
@@ -1700,15 +1702,17 @@ function openRxPick(anchor,m){closeRxPick();const pk=document.createElement("div
 const RX_ALL=[["😀","표정","😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😶‍🌫️ 😏 😒 🙄 😬 😮‍💨 🤥 🫨 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊"],["👋","손·사람","👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 🫵 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👱 👨 🧔 👩 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 👮 🕵️ 💂 🥷 👷 🫅 🤴 👸 👳 👲 🧕 🤵 👰 🤰 🫄 🤱 👼 🎅 🤶 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟 🧌 💆 💇 🚶 🧍 🧎 🏃 💃 🕺 👯 🧖 🧗 🤺 🏇 ⛷️ 🏂 🏌️ 🏄 🚣 🏊 ⛹️ 🏋️ 🚴 🚵 🤸 🤼 🤽 🤾 🤹 🧘 🛀 🛌 👭 👫 👬 💏 💑 👪 🗣️ 👤 👥 🫂 👣"],["❤️","하트·기호","❤️ 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 🩷 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 💯 💢 💥 💫 💦 💨 🕳️ 💬 🗨️ 🗯️ 💭 💤 ✨ ⭐ 🌟 🔥 ✔️ ✅ ❌ ❎ ⭕ ❗ ❓ ❕ ❔ ‼️ ⁉️ 💲 ♻️ ⚠️ 🚫 ⛔ 🔞 📵 🆗 🆕 🆒 🆓 🆙 🆘 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛ ⬜ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔘 ➕ ➖ ➗ ✖️ 🟰 ♾️ 〰️ ➰ ➿ ™️ ©️ ®️ 🔝 🔜 🔚 🔙 🔛 ⬆️ ↗️ ➡️ ↘️ ⬇️ ↙️ ⬅️ ↖️ ↕️ ↔️ 🔄 🔃 🎵 🎶"],["🐶","동물·자연","🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐽 🐸 🐵 🐔 🐧 🐦 🐤 🐣 🐥 🪿 🦆 🐦‍⬛ 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🪰 🪲 🪳 🦟 🦗 🕷️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🪼 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🦭 🐊 🐅 🐆 🦓 🦍 🦧 🦣 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐕‍🦺 🐈 🐈‍⬛ 🪶 🐓 🦃 🦤 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦨 🦡 🦫 🦦 🦥 🐁 🐀 🐿️ 🦔 🐾 🐉 🐲 🌵 🎄 🌲 🌳 🌴 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🪺 🪹 🍄 🐚 🪸 🪨 🌾 💐 🌷 🌹 🥀 🪻 🪷 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 ☄️ ⚡ 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💧 🫧 ☔ ☂️ 🌊 🌫️"],["🍔","음식","🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🫛 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🍠 🫚 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🫘 🍯 🥛 🍼 🫖 ☕ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊 🥄 🍴 🍽️ 🥣 🥡 🥢 🧂"],["⚽","활동","⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🎭 🩰 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🪘 🎷 🎺 🪗 🎸 🪕 🎻 🪈 🎲 ♟️ 🎯 🎳 🎮 🕹️ 🎰 🧩 🧸 🪅 🪩 🪆 🎁 🎀 🎉 🎊 🎈 🎃 🎆 🎇 🧨 🎐 🎏 🎎 🎑 🧧"],["🚗","여행·장소","🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🛵 🏍️ 🛺 🚲 🛴 🚨 🚔 🚍 🚘 🚖 🚡 🚠 🚟 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚂 🚆 🚇 🚊 🚉 ✈️ 🛫 🛬 🛩️ 💺 🛰️ 🚀 🛸 🚁 🛶 ⛵ 🚤 🛥️ 🛳️ ⛴️ 🚢 ⚓ ⛽ 🚧 🚦 🚥 🗺️ 🗿 🗽 🗼 🏰 🏯 🏟️ 🎡 🎢 🎠 ⛲ ⛱️ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏔️ 🗻 🏕️ ⛺ 🏠 🏡 🏘️ 🏚️ 🏗️ 🏭 🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪ 🕌 🕍 🛕 🕋 ⛩️ 🌅 🌄 🌠 🌇 🌆 🏙️ 🌃 🌌 🌉 🌁"],["💡","사물","⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽️ 🎞️ 📞 ☎️ 📟 📠 📺 📻 🎙️ ⏱️ ⏲️ ⏰ 🕰️ ⌛ ⏳ 📡 🔋 🪫 🔌 💡 🔦 🕯️ 🧯 💸 💵 💴 💶 💷 🪙 💰 💳 💎 ⚖️ 🧰 🔧 🔨 ⚒️ 🛠️ ⛏️ 🔩 ⚙️ 🧱 ⛓️ 🧲 🔫 💣 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🔮 📿 🧿 💈 ⚗️ 🔭 🔬 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🧺 🧻 🚽 🚰 🚿 🛁 🧼 🪥 🪒 🧽 🪣 🧴 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🖼️ 🪞 🪟 🛍️ 🛒 🪄 ✉️ 📩 📨 📧 📥 📤 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒️ 🗓️ 📆 📅 🗑️ 📇 🗃️ 🗳️ 🗄️ 📋 📁 📂 🗂️ 🗞️ 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇️ 📐 📏 🧮 📌 📍 ✂️ 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 ✏️ 🔍 🔎 🔏 🔐 🔒 🔓 🔔 🔕 📢 📣"],["🏁","깃발","🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 🇰🇷 🇺🇸 🇯🇵 🇨🇳 🇹🇼 🇭🇰 🇬🇧 🇫🇷 🇩🇪 🇮🇹 🇪🇸 🇵🇹 🇳🇱 🇨🇭 🇸🇪 🇳🇴 🇫🇮 🇩🇰 🇨🇦 🇲🇽 🇧🇷 🇦🇷 🇦🇺 🇳🇿 🇻🇳 🇹🇭 🇵🇭 🇮🇩 🇲🇾 🇸🇬 🇮🇳 🇷🇺 🇺🇦 🇹🇷 🇪🇬 🇿🇦"]];
 function rxRecent(){try{return JSON.parse(localStorage.getItem(LS+"_rxrecent"))||[];}catch(e){return [];}}
 function rxPush(em){try{const a=rxRecent().filter(x=>x!==em);a.unshift(em);localStorage.setItem(LS+"_rxrecent",JSON.stringify(a.slice(0,32)));}catch(e){}}
-function openRxAll(m){closeRxAll();const ov=document.createElement("div");ov.id="rxAllOv";ov.onclick=e=>{if(e.target===ov)closeRxAll();};
+function openRxAll(m,onPick){closeRxAll();const ov=document.createElement("div");ov.id="rxAllOv";ov.onclick=e=>{if(e.target===ov)closeRxAll();};
   const box=document.createElement("div");box.className="rxall";box.onclick=e=>e.stopPropagation();const tabs=document.createElement("div");tabs.className="rxtabs";const grid=document.createElement("div");grid.className="rxgrid";
   const secs=[];const rec=rxRecent();if(rec.length)secs.push(["🕘","최근 사용",rec]);RX_ALL.forEach(c=>secs.push([c[0],c[1],c[2].split(" ")]));
   const heads=[];secs.forEach((sc,i)=>{const h=document.createElement("div");h.className="rxsec";h.textContent=sc[1];grid.appendChild(h);heads.push(h);const cells=document.createElement("div");cells.className="rxcells";
-    sc[2].forEach(em=>{const b=document.createElement("button");b.type="button";b.textContent=em;b.onclick=()=>{rxPush(em);closeRxAll();toggleRx(m,em);};cells.appendChild(b);});grid.appendChild(cells);
+    sc[2].forEach(em=>{const b=document.createElement("button");b.type="button";b.textContent=em;b.onclick=()=>{rxPush(em);if(onPick){onPick(em);return;}closeRxAll();toggleRx(m,em);};cells.appendChild(b);});grid.appendChild(cells);
     const t=document.createElement("button");t.type="button";t.textContent=sc[0];t.title=sc[1];t.onclick=()=>{grid.scrollTop=h.offsetTop-grid.offsetTop;};tabs.appendChild(t);});
   const syncTab=()=>{let k=0;heads.forEach((h,i)=>{if(h.offsetTop-grid.offsetTop-4<=grid.scrollTop)k=i;});[...tabs.children].forEach((t,i)=>t.classList.toggle("on",i===k));};grid.onscroll=syncTab;
   box.appendChild(tabs);box.appendChild(grid);ov.appendChild(box);document.body.appendChild(ov);syncTab();}
 function closeRxAll(){const o=el("rxAllOv");if(o)o.remove();}
+el("emoBtn").onclick=()=>{const inp=el("input");if(inp.disabled||peek)return;let st=inp.selectionStart??inp.value.length,en=inp.selectionEnd??inp.value.length;
+  openRxAll(null,em=>{const v=inp.value;inp.value=v.slice(0,st)+em+v.slice(en);st=en=st+em.length;inp.dispatchEvent(new Event("input",{bubbles:true}));});};
 function closeRxPick(){const p=el("rxPick");if(p)p.remove();}
 
 
