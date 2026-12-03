@@ -447,6 +447,25 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .rxcells{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
 .rxcells button{border:0;background:none;font-size:26px;height:44px;border-radius:10px;cursor:pointer;padding:0}
 .rxcells button:hover{background:var(--hover)}
+.stkmodes{display:flex;gap:4px;padding:8px 10px 0;flex-shrink:0}
+.stkmodes button{flex:1;border:0;border-radius:10px;padding:8px 0;background:var(--bg-2);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
+.stkmodes button.on{background:var(--accent);color:#fff}
+.stkbar{display:flex;flex-direction:column;gap:6px;padding:8px 10px 6px;border-bottom:1px solid var(--line);flex-shrink:0}
+.stkbar input{width:100%;box-sizing:border-box;border:0;border-radius:10px;padding:9px 12px;background:var(--bg-2);color:var(--txt);font-size:14px;outline:none}
+.stkchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.stkchips::-webkit-scrollbar{display:none}
+.stkchips button{flex-shrink:0;border:0;border-radius:999px;padding:5px 11px;background:var(--bg-2);color:var(--txt);font-size:12px;cursor:pointer}
+.stkchips button.on{background:var(--accent);color:#fff}
+.stkgrid{flex:1;overflow-y:auto;padding:8px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px;gap:6px;align-content:start;-webkit-overflow-scrolling:touch}
+.stkgrid button{border:0;background:none;padding:4px;border-radius:12px;cursor:pointer;width:100%;height:84px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.stkgrid button:hover{background:var(--bg-2)}
+.stkgrid img{max-width:100%;max-height:100%;object-fit:contain}
+.stkgrid .lt{position:absolute;inset:4px}
+.stkmsg{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:24px 8px;line-height:1.6}
+.stkmsg input{margin-top:10px}.stkmsg button{margin-top:8px;border:0;border-radius:10px;padding:9px 16px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+.stkfoot{font-size:11px;color:var(--muted);text-align:right;padding:4px 12px 8px;flex-shrink:0}
+.stk{width:140px;height:140px;display:flex;align-items:center;justify-content:center;cursor:default}
+.stk img{max-width:100%;max-height:100%;object-fit:contain}
+.stk .lt{width:100%;height:100%}
 .rxtabs .rxedbtn{margin-left:auto;font-size:13px;font-weight:600;color:var(--accent);opacity:1;white-space:nowrap;padding:6px 10px}
 .rxedit{padding:16px 16px 12px;border-bottom:1px solid var(--line);flex-shrink:0}
 .rxedt{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.rxedt b{font-size:16px}.rxedt span{font-size:12px;color:var(--muted)}
@@ -872,6 +891,7 @@ function boot(nick){
   if(isAdmin())db.ref("dmIndex").on("value",s=>{const all=s.val()||{};const seen={};allConvs=[];dmNameHint={};Object.keys(all).forEach(o=>{Object.keys(all[o]||{}).forEach(p=>{const e=all[o][p]||{};if(e.name)dmNameHint[p]=e.name;const key=dmKey(o,p);if(seen[key])return;seen[key]=1;const ids=key.slice(3).split("__");const t1=((all[o]||{})[p]||{}).ts||0,t2=((all[p]||{})[o]||{}).ts||0;allConvs.push({key:key,a:ids[0],b:ids[1],ts:Math.max(t1,t2)});});});renderCh();});
   let opened=false;
   db.ref("chanDeco").on("value",s=>{chanDeco=s.val()||{};renderCh();applyDeco();});
+  db.ref("cfg/giphyKey").on("value",s=>{giphyKey=s.val()||"";});
   db.ref("channels").on("value",s=>{chans=s.val()||{};if(!Object.keys(chans).length)chans={"일반":1};syncWatchers();if(!opened){opened=true;const st=(lastCur&&chans[lastCur])?lastCur:Object.keys(chans)[0];openCh(st);}else if(!isDM(cur)&&!chans[cur]){openCh(Object.keys(chans)[0]);}renderCh();});
 }
 function refreshMyAv(){const p=profiles[clientId];const a=el("miniAv");if(p&&p.img){a.style.backgroundImage="url("+p.img+")";}else{a.style.backgroundImage="";a.style.backgroundColor=avatarColor(me);}}
@@ -1046,6 +1066,7 @@ function renderFeed(){
       const tx=document.createElement("div");tx.className="bgt";tx.textContent=mine?"배경 적용 요청을 보냈어요":(m.u+" 님이 배경을 같이 쓰자고 해요");c.appendChild(pv);c.appendChild(tx);
       if(!mine){const bt=document.createElement("button");bt.type="button";bt.textContent="내 배경으로 적용";bt.onclick=e=>{e.stopPropagation();deco.bg=Object.assign({},bq);deco.theme=null;if(deco.room)delete deco.room[cur];saveDeco();applyDeco();bt.textContent="적용했어요";bt.classList.add("done");};c.appendChild(bt);}
       cnodes.push(c);}
+    else if(m.stk&&m.stk.u&&!m.__gone){cnodes.push(stkNode(m.stk,140));}
     else if(m.t){const b=document.createElement("div");b.className="bub";renderText(b,m.t);cnodes.push(b);}
     const info=document.createElement("div");info.className="binfo";
     const un=unreadOfMsg(m,members);if(un>0){const c=document.createElement("span");c.className="bunread";c.textContent=un;info.appendChild(c);}
@@ -1722,7 +1743,7 @@ function openRxAll(m,onPick,edit){closeRxAll();const ov=document.createElement("
     const t=document.createElement("button");t.type="button";t.textContent=sc[0];t.title=sc[1];t.onclick=()=>{grid.scrollTop=h.offsetTop-grid.offsetTop;};tabs.appendChild(t);});
   const syncTab=()=>{let k=0;heads.forEach((h,i)=>{if(h.offsetTop-grid.offsetTop-4<=grid.scrollTop)k=i;});[...tabs.children].forEach((t,i)=>t.classList.toggle("on",i===k));};grid.onscroll=syncTab;
   if(m&&!onPick&&!edit){const eb=document.createElement("button");eb.type="button";eb.className="rxedbtn";eb.textContent="공감 줄 편집";eb.onclick=()=>openRxEdit(m);tabs.appendChild(eb);}
-  if(edit)box.appendChild(edit);box.appendChild(tabs);box.appendChild(grid);ov.appendChild(box);document.body.appendChild(ov);syncTab();}
+  if(edit==="modes"){const mb=stkModes(box,"emo",[tabs,grid]);box.appendChild(mb);}else if(edit)box.appendChild(edit);box.appendChild(tabs);box.appendChild(grid);ov.appendChild(box);document.body.appendChild(ov);syncTab();}
 function openRxEdit(m){let q=rxQuick(),sel=0;const hd=document.createElement("div");hd.className="rxedit";
   const draw=()=>{hd.innerHTML='<div class="rxedt"><b>공감 줄 편집</b><span>칸을 고르고 아래에서 이모지를 누르세요</span></div>';const row=document.createElement("div");row.className="rxslots";
     q.forEach((em,i)=>{const b=document.createElement("button");b.type="button";b.textContent=em;b.className=i===sel?"on":"";b.onclick=()=>{sel=i;draw();};row.appendChild(b);});hd.appendChild(row);
@@ -1731,7 +1752,36 @@ function openRxEdit(m){let q=rxQuick(),sel=0;const hd=document.createElement("di
   draw();openRxAll(null,em=>{const j=q.indexOf(em);if(j>=0&&j!==sel){q[j]=q[sel];}q[sel]=em;sel=(sel+1)%6;draw();},hd);}
 function closeRxAll(){const o=el("rxAllOv");if(o)o.remove();}
 el("emoBtn").onclick=()=>{const inp=el("input");if(inp.disabled||peek)return;let st=inp.selectionStart??inp.value.length,en=inp.selectionEnd??inp.value.length;
-  openRxAll(null,em=>{const v=inp.value;inp.value=v.slice(0,st)+em+v.slice(en);st=en=st+em.length;inp.dispatchEvent(new Event("input",{bubbles:true}));});};
+  openRxAll(null,em=>{const v=inp.value;inp.value=v.slice(0,st)+em+v.slice(en);st=en=st+em.length;inp.dispatchEvent(new Event("input",{bubbles:true}));},"modes");};
+let giphyKey="",lottieLib=null;
+function lottieLoad(){if(window.lottie)return Promise.resolve(window.lottie);if(lottieLib)return lottieLib;lottieLib=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js";sc.onload=()=>ok(window.lottie);sc.onerror=()=>{lottieLib=null;no();};document.head.appendChild(sc);});return lottieLib;}
+const stkIO=("IntersectionObserver" in window)?new IntersectionObserver(es=>es.forEach(e=>{const n=e.target;if(e.isIntersecting){if(n._an){n._an.play();return;}if(n._busy)return;n._busy=1;lottieLoad().then(L=>{if(!n.isConnected)return;n._an=L.loadAnimation({container:n,renderer:"svg",loop:true,autoplay:true,path:n.dataset.src});n._an.addEventListener("DOMLoaded",()=>{const p=n.previousSibling;if(p&&p.tagName==="IMG")p.style.visibility="hidden";});}).catch(()=>{});}else if(n._an)n._an.pause();}),{rootMargin:"80px"}):null;
+function stkLottie(wrap,src,poster){if(poster){const im=document.createElement("img");im.src=poster;im.loading="lazy";im.alt="";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain";wrap.appendChild(im);}const d=document.createElement("div");d.className="lt";d.dataset.src=src;wrap.appendChild(d);if(stkIO)stkIO.observe(d);}
+function stkNode(k,size){const w=document.createElement("div");w.className="stk";w.style.position="relative";if(k.k==="lottie"){stkLottie(w,k.u,k.p);}else{const im=document.createElement("img");im.src=k.u;im.alt="스티커";im.loading="lazy";if(k.w&&k.h){const r=Math.min(size/k.w,size/k.h);im.width=Math.round(k.w*r);im.height=Math.round(k.h*r);}w.appendChild(im);}return w;}
+function stkSend(k){if(peek||!cur)return;const inp=el("input");if(inp&&inp.disabled)return;if(quickSendTo(cur,k.k==="giphy"?"[GIPHY 스티커]":"[스티커]",{stk:k}))closeRxAll();}
+const STK_CHIPS=[["인기",""],["곰","bear"],["고양이","cat"],["강아지","dog"],["하트","love"],["축하","celebration"],["웃음","laugh"],["울음","cry"],["화남","angry"],["안녕","hello"],["고마워","thank you"],["잘자","sleep"],["좋아","ok"],["놀람","surprise"]];
+function stkModes(box,mode,emoNodes){const bar=document.createElement("div");bar.className="stkmodes";const pane={};
+  const show=k=>{[...bar.children].forEach(b=>b.classList.toggle("on",b.dataset.k===k));emoNodes.forEach(n=>n.style.display=k==="emo"?"":"none");Object.keys(pane).forEach(x=>pane[x].forEach(n=>n.style.display=x===k?"":"none"));if(k!=="emo"&&!pane[k]){pane[k]=stkPane(k);pane[k].forEach(n=>box.appendChild(n));}};
+  [["emo","이모지"],["lottie","움직이는 스티커"],["giphy","GIPHY"]].forEach(([k,t])=>{const b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=t;b.onclick=()=>show(k);bar.appendChild(b);});
+  setTimeout(()=>show(mode),0);return bar;}
+function stkPane(kind){const bar=document.createElement("div");bar.className="stkbar";const q=document.createElement("input");q.type="search";q.placeholder=kind==="giphy"?"GIPHY 스티커 검색 (영어가 잘 나와요)":"스티커 검색 (영어가 잘 나와요)";bar.appendChild(q);
+  const chips=document.createElement("div");chips.className="stkchips";bar.appendChild(chips);const grid=document.createElement("div");grid.className="stkgrid";const foot=document.createElement("div");foot.className="stkfoot";foot.textContent=kind==="giphy"?"Powered by GIPHY":"LottieFiles 무료 애니메이션";
+  let seq=0;const msg=(t)=>{grid.innerHTML="";const d=document.createElement("div");d.className="stkmsg";d.textContent=t;grid.appendChild(d);return d;};
+  const load=async(term)=>{const my=++seq;msg("불러오는 중…");try{let items=[];
+    if(kind==="giphy"){if(!giphyKey){giphyNeedKey(grid,()=>load(term));return;}const u="https://api.giphy.com/v1/stickers/"+(term?"search":"trending")+"?api_key="+encodeURIComponent(giphyKey)+"&limit=40&rating=g&lang=ko"+(term?"&q="+encodeURIComponent(term):"");const r=await fetch(u);const j=await r.json();if(!r.ok){if(my===seq){const m=msg("GIPHY 키가 맞지 않아요. 관리자에게 확인해 주세요.");if(isAdmin())giphyNeedKey(grid,()=>load(term));}return;}
+      items=(j.data||[]).map(g=>{const im=g.images||{},sm=im.fixed_width_small||im.fixed_width||{},bg=im.fixed_width||sm;return{th:sm.webp||sm.url,k:{k:"giphy",u:bg.webp||bg.url,w:+bg.width||200,h:+bg.height||200}};}).filter(x=>x.th&&x.k.u);}
+    else{const qy=term?'searchPublicAnimations(query:'+JSON.stringify(term)+',first:40)':'featuredPublicAnimations(first:40)';const r=await fetch("https://graphql.lottiefiles.com/2022-08",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:"query{"+qy+"{edges{node{jsonUrl imageUrl}}}}"})});const j=await r.json();const d=j.data||{};const e=(d.searchPublicAnimations||d.featuredPublicAnimations||{}).edges||[];items=e.map(x=>x.node).filter(n=>n&&n.jsonUrl).map(n=>({th:n.imageUrl,k:{k:"lottie",u:n.jsonUrl,p:n.imageUrl||null}}));}
+    if(my!==seq)return;grid.innerHTML="";if(!items.length){msg("검색 결과가 없어요. 다른 말로 찾아보세요.");return;}
+    items.forEach(it=>{const b=document.createElement("button");b.type="button";if(it.k.k==="lottie")stkLottie(b,it.k.u,it.th);else{const im=document.createElement("img");im.src=it.th;im.loading="lazy";im.alt="";b.appendChild(im);}b.onclick=()=>stkSend(it.k);grid.appendChild(b);});grid.scrollTop=0;
+  }catch(e){if(my===seq)msg("불러오지 못했어요. 잠시 뒤 다시 해 주세요.");}};
+  STK_CHIPS.forEach(([t,v],i)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.className=i===0?"on":"";b.onclick=()=>{[...chips.children].forEach(c=>c.classList.remove("on"));b.classList.add("on");q.value="";load(v);};chips.appendChild(b);});
+  let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{[...chips.children].forEach(c=>c.classList.remove("on"));load(q.value.trim());},400);};
+  load("");return [bar,grid,foot];}
+function giphyNeedKey(grid,after){grid.innerHTML="";const d=document.createElement("div");d.className="stkmsg";
+  if(!isAdmin()){d.textContent="GIPHY는 관리자가 키를 넣어야 쓸 수 있어요. 지금은 '움직이는 스티커'를 써 주세요.";grid.appendChild(d);return;}
+  d.innerHTML='GIPHY를 쓰려면 무료 API 키가 필요해요.<br><a href="https://developers.giphy.com/dashboard/" target="_blank" rel="noopener">developers.giphy.com</a> 에서 앱을 만들고 키를 붙여 넣어 주세요.';
+  const i=document.createElement("input");i.placeholder="GIPHY API 키";i.style.cssText="width:100%;box-sizing:border-box;border:0;border-radius:10px;padding:9px 12px;background:var(--bg-2);color:var(--txt)";const b=document.createElement("button");b.type="button";b.textContent="키 저장";
+  b.onclick=()=>{const v=i.value.trim();if(!v||!db)return;db.ref("cfg/giphyKey").set(v).then(()=>{giphyKey=v;after();});};d.appendChild(i);d.appendChild(b);grid.appendChild(d);}
 function closeRxPick(){const p=el("rxPick");if(p)p.remove();}
 
 
