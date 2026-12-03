@@ -447,6 +447,16 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .rxcells{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
 .rxcells button{border:0;background:none;font-size:26px;height:44px;border-radius:10px;cursor:pointer;padding:0}
 .rxcells button:hover{background:var(--hover)}
+.rxtabs .rxedbtn{margin-left:auto;font-size:13px;font-weight:600;color:var(--accent);opacity:1;white-space:nowrap;padding:6px 10px}
+.rxedit{padding:16px 16px 12px;border-bottom:1px solid var(--line);flex-shrink:0}
+.rxedt{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.rxedt b{font-size:16px}.rxedt span{font-size:12px;color:var(--muted)}
+.rxslots{display:flex;gap:6px}
+.rxslots button{flex:1;height:48px;border:0;border-radius:12px;background:var(--bg-2);font-size:26px;cursor:pointer;padding:0}
+.rxslots button.on{background:var(--panel);box-shadow:0 0 0 2px var(--accent)}
+.rxedbtns{display:flex;gap:8px;margin-top:12px}
+.rxedbtns button{flex:1;border:0;border-radius:12px;padding:12px;font-size:14px;font-weight:700;background:var(--bg-2);color:var(--txt);cursor:pointer}
+.rxedbtns button.prim{background:var(--accent);color:#fff}
+@media(max-width:720px){.rxall:has(.rxedit){height:75vh}}
 @media(max-width:720px){#rxAllOv{align-items:flex-end;padding:0}.rxall{max-width:none;border-radius:20px 20px 0 0;height:60vh;padding-bottom:env(safe-area-inset-bottom)}}
 .sheetrx{display:flex;justify-content:space-around;padding:6px 4px 10px}.sheetrx button{border:0;background:none;font-size:28px;cursor:pointer}
 /* 프로필 상태·배경 */
@@ -1086,7 +1096,7 @@ function openMsgSheet(m){
   const box=el("msgSheetInner");box.innerHTML="";
   try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}
   const add=(label,icon,cls,fn)=>{const b=document.createElement("button");b.className="sheetitem"+(cls?(" "+cls):"");b.innerHTML='<span class="si-ic">'+icon+'</span><span>'+label+'</span>';b.onclick=()=>{closeMsgSheet();fn();};box.appendChild(b);};
-  if(!peek){const rx=document.createElement("div");rx.className="sheetrx";RX.forEach(em=>{const b=document.createElement("button");b.textContent=em;b.onclick=()=>{closeMsgSheet();toggleRx(m,em);};rx.appendChild(b);});box.appendChild(rx);}
+  if(!peek){const rx=document.createElement("div");rx.className="sheetrx";rxQuick().forEach(em=>{const b=document.createElement("button");b.textContent=em;b.onclick=()=>{closeMsgSheet();toggleRx(m,em);};rx.appendChild(b);});const mb=document.createElement("button");mb.textContent="＋";mb.style.cssText="font-size:24px;color:var(--muted)";mb.setAttribute("aria-label","이모지 더 보기");mb.onclick=()=>{closeMsgSheet();openRxAll(m);};rx.appendChild(mb);box.appendChild(rx);}
   if(!peek)add("답장",svgIcon("quote"),"",()=>startReply(m));
   if(!peek&&!threadCounts[m.__key])add("댓글",svgIcon("reply"),"",()=>toggleThread(m.__key));
   if(!peek)add("고정",svgIcon("pin"),"",()=>pinMsg(m));
@@ -1694,22 +1704,31 @@ try{el("attachBtn").setAttribute("aria-label","파일·이미지 첨부");el("th
 setInterval(()=>{if(me)applyBan();catchUpPurge();},60000); // 밤 11시 정리는 GitHub Actions(서버)가 수행
 
 // ===== 반응(공감) =====
-const RX=["❤️","👍","😂","😮","😢","🙏"];
+const RX_DEF=["❤️","👍","😂","😮","😢","🙏"];
 function rxOf(m){return (m&&m.rx&&typeof m.rx==="object")?m.rx:{};}
 function toggleRx(m,em){if(!db||!m||!m.__key||peek)return;const on=!!(rxOf(m)[em]&&rxOf(m)[em][clientId]);db.ref(msgPath(cur)+"/"+m.__key+"/rx/"+em+"/"+clientId).set(on?null:true);}
 function renderRx(col,m){const rx=rxOf(m);const ems=Object.keys(rx).filter(k=>rx[k]&&Object.keys(rx[k]).length);if(!ems.length)return;const bar=document.createElement("div");bar.className="rxbar";ems.forEach(em=>{const who=rx[em];const c=document.createElement("button");c.type="button";c.className="rxchip"+(who[clientId]?" mine":"");c.textContent=em+" "+Object.keys(who).length;c.title=Object.keys(who).map(id=>(profiles[id]&&profiles[id].name)||"?").join(", ");c.onclick=e=>{e.stopPropagation();toggleRx(m,em);};bar.appendChild(c);});col.appendChild(bar);}
-function openRxPick(anchor,m){closeRxPick();const pk=document.createElement("div");pk.className="rxpick";pk.id="rxPick";RX.forEach(em=>{const b=document.createElement("button");b.textContent=em;b.onclick=e=>{e.stopPropagation();closeRxPick();toggleRx(m,em);};pk.appendChild(b);});const mb=document.createElement("button");mb.className="rxmore";mb.textContent="＋";mb.title="이모지 더 보기";mb.onclick=e=>{e.stopPropagation();closeRxPick();openRxAll(m);};pk.appendChild(mb);const main=document.querySelector(".main");main.appendChild(pk);const r=anchor.getBoundingClientRect(),mr=main.getBoundingClientRect();let x=r.left-mr.left-pk.offsetWidth/2;x=Math.max(8,Math.min(x,mr.width-pk.offsetWidth-8));pk.style.left=x+"px";pk.style.top=Math.max(8,r.top-mr.top-pk.offsetHeight-6)+"px";setTimeout(()=>document.addEventListener("click",closeRxPick,{once:true}),0);}
+function openRxPick(anchor,m){closeRxPick();const pk=document.createElement("div");pk.className="rxpick";pk.id="rxPick";rxQuick().forEach(em=>{const b=document.createElement("button");b.textContent=em;b.onclick=e=>{e.stopPropagation();closeRxPick();toggleRx(m,em);};pk.appendChild(b);});const mb=document.createElement("button");mb.className="rxmore";mb.textContent="＋";mb.title="이모지 더 보기";mb.onclick=e=>{e.stopPropagation();closeRxPick();openRxAll(m);};pk.appendChild(mb);const main=document.querySelector(".main");main.appendChild(pk);const r=anchor.getBoundingClientRect(),mr=main.getBoundingClientRect();let x=r.left-mr.left-pk.offsetWidth/2;x=Math.max(8,Math.min(x,mr.width-pk.offsetWidth-8));pk.style.left=x+"px";pk.style.top=Math.max(8,r.top-mr.top-pk.offsetHeight-6)+"px";setTimeout(()=>document.addEventListener("click",closeRxPick,{once:true}),0);}
 const RX_ALL=[["😀","표정","😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😶‍🌫️ 😏 😒 🙄 😬 😮‍💨 🤥 🫨 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊"],["👋","손·사람","👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 🫵 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👱 👨 🧔 👩 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 👮 🕵️ 💂 🥷 👷 🫅 🤴 👸 👳 👲 🧕 🤵 👰 🤰 🫄 🤱 👼 🎅 🤶 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟 🧌 💆 💇 🚶 🧍 🧎 🏃 💃 🕺 👯 🧖 🧗 🤺 🏇 ⛷️ 🏂 🏌️ 🏄 🚣 🏊 ⛹️ 🏋️ 🚴 🚵 🤸 🤼 🤽 🤾 🤹 🧘 🛀 🛌 👭 👫 👬 💏 💑 👪 🗣️ 👤 👥 🫂 👣"],["❤️","하트·기호","❤️ 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 🩷 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 💯 💢 💥 💫 💦 💨 🕳️ 💬 🗨️ 🗯️ 💭 💤 ✨ ⭐ 🌟 🔥 ✔️ ✅ ❌ ❎ ⭕ ❗ ❓ ❕ ❔ ‼️ ⁉️ 💲 ♻️ ⚠️ 🚫 ⛔ 🔞 📵 🆗 🆕 🆒 🆓 🆙 🆘 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛ ⬜ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔘 ➕ ➖ ➗ ✖️ 🟰 ♾️ 〰️ ➰ ➿ ™️ ©️ ®️ 🔝 🔜 🔚 🔙 🔛 ⬆️ ↗️ ➡️ ↘️ ⬇️ ↙️ ⬅️ ↖️ ↕️ ↔️ 🔄 🔃 🎵 🎶"],["🐶","동물·자연","🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐽 🐸 🐵 🐔 🐧 🐦 🐤 🐣 🐥 🪿 🦆 🐦‍⬛ 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🪰 🪲 🪳 🦟 🦗 🕷️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🪼 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🦭 🐊 🐅 🐆 🦓 🦍 🦧 🦣 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐕‍🦺 🐈 🐈‍⬛ 🪶 🐓 🦃 🦤 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦨 🦡 🦫 🦦 🦥 🐁 🐀 🐿️ 🦔 🐾 🐉 🐲 🌵 🎄 🌲 🌳 🌴 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🪺 🪹 🍄 🐚 🪸 🪨 🌾 💐 🌷 🌹 🥀 🪻 🪷 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 ☄️ ⚡ 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💧 🫧 ☔ ☂️ 🌊 🌫️"],["🍔","음식","🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🫛 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🍠 🫚 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🫘 🍯 🥛 🍼 🫖 ☕ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊 🥄 🍴 🍽️ 🥣 🥡 🥢 🧂"],["⚽","활동","⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🎭 🩰 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🪘 🎷 🎺 🪗 🎸 🪕 🎻 🪈 🎲 ♟️ 🎯 🎳 🎮 🕹️ 🎰 🧩 🧸 🪅 🪩 🪆 🎁 🎀 🎉 🎊 🎈 🎃 🎆 🎇 🧨 🎐 🎏 🎎 🎑 🧧"],["🚗","여행·장소","🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🛵 🏍️ 🛺 🚲 🛴 🚨 🚔 🚍 🚘 🚖 🚡 🚠 🚟 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚂 🚆 🚇 🚊 🚉 ✈️ 🛫 🛬 🛩️ 💺 🛰️ 🚀 🛸 🚁 🛶 ⛵ 🚤 🛥️ 🛳️ ⛴️ 🚢 ⚓ ⛽ 🚧 🚦 🚥 🗺️ 🗿 🗽 🗼 🏰 🏯 🏟️ 🎡 🎢 🎠 ⛲ ⛱️ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏔️ 🗻 🏕️ ⛺ 🏠 🏡 🏘️ 🏚️ 🏗️ 🏭 🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪ 🕌 🕍 🛕 🕋 ⛩️ 🌅 🌄 🌠 🌇 🌆 🏙️ 🌃 🌌 🌉 🌁"],["💡","사물","⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽️ 🎞️ 📞 ☎️ 📟 📠 📺 📻 🎙️ ⏱️ ⏲️ ⏰ 🕰️ ⌛ ⏳ 📡 🔋 🪫 🔌 💡 🔦 🕯️ 🧯 💸 💵 💴 💶 💷 🪙 💰 💳 💎 ⚖️ 🧰 🔧 🔨 ⚒️ 🛠️ ⛏️ 🔩 ⚙️ 🧱 ⛓️ 🧲 🔫 💣 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🔮 📿 🧿 💈 ⚗️ 🔭 🔬 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🧺 🧻 🚽 🚰 🚿 🛁 🧼 🪥 🪒 🧽 🪣 🧴 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🖼️ 🪞 🪟 🛍️ 🛒 🪄 ✉️ 📩 📨 📧 📥 📤 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒️ 🗓️ 📆 📅 🗑️ 📇 🗃️ 🗳️ 🗄️ 📋 📁 📂 🗂️ 🗞️ 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇️ 📐 📏 🧮 📌 📍 ✂️ 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 ✏️ 🔍 🔎 🔏 🔐 🔒 🔓 🔔 🔕 📢 📣"],["🏁","깃발","🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 🇰🇷 🇺🇸 🇯🇵 🇨🇳 🇹🇼 🇭🇰 🇬🇧 🇫🇷 🇩🇪 🇮🇹 🇪🇸 🇵🇹 🇳🇱 🇨🇭 🇸🇪 🇳🇴 🇫🇮 🇩🇰 🇨🇦 🇲🇽 🇧🇷 🇦🇷 🇦🇺 🇳🇿 🇻🇳 🇹🇭 🇵🇭 🇮🇩 🇲🇾 🇸🇬 🇮🇳 🇷🇺 🇺🇦 🇹🇷 🇪🇬 🇿🇦"]];
+function rxQuick(){try{const a=JSON.parse(localStorage.getItem(LS+"_rxquick"));if(Array.isArray(a)&&a.length===6)return a;}catch(e){}return RX_DEF.slice();}
+function rxQuickSave(a){try{if(a.join()===RX_DEF.join())localStorage.removeItem(LS+"_rxquick");else localStorage.setItem(LS+"_rxquick",JSON.stringify(a));}catch(e){}}
 function rxRecent(){try{return JSON.parse(localStorage.getItem(LS+"_rxrecent"))||[];}catch(e){return [];}}
 function rxPush(em){try{const a=rxRecent().filter(x=>x!==em);a.unshift(em);localStorage.setItem(LS+"_rxrecent",JSON.stringify(a.slice(0,32)));}catch(e){}}
-function openRxAll(m,onPick){closeRxAll();const ov=document.createElement("div");ov.id="rxAllOv";ov.onclick=e=>{if(e.target===ov)closeRxAll();};
+function openRxAll(m,onPick,edit){closeRxAll();const ov=document.createElement("div");ov.id="rxAllOv";ov.onclick=e=>{if(e.target===ov)closeRxAll();};
   const box=document.createElement("div");box.className="rxall";box.onclick=e=>e.stopPropagation();const tabs=document.createElement("div");tabs.className="rxtabs";const grid=document.createElement("div");grid.className="rxgrid";
   const secs=[];const rec=rxRecent();if(rec.length)secs.push(["🕘","최근 사용",rec]);RX_ALL.forEach(c=>secs.push([c[0],c[1],c[2].split(" ")]));
   const heads=[];secs.forEach((sc,i)=>{const h=document.createElement("div");h.className="rxsec";h.textContent=sc[1];grid.appendChild(h);heads.push(h);const cells=document.createElement("div");cells.className="rxcells";
     sc[2].forEach(em=>{const b=document.createElement("button");b.type="button";b.textContent=em;b.onclick=()=>{rxPush(em);if(onPick){onPick(em);return;}closeRxAll();toggleRx(m,em);};cells.appendChild(b);});grid.appendChild(cells);
     const t=document.createElement("button");t.type="button";t.textContent=sc[0];t.title=sc[1];t.onclick=()=>{grid.scrollTop=h.offsetTop-grid.offsetTop;};tabs.appendChild(t);});
   const syncTab=()=>{let k=0;heads.forEach((h,i)=>{if(h.offsetTop-grid.offsetTop-4<=grid.scrollTop)k=i;});[...tabs.children].forEach((t,i)=>t.classList.toggle("on",i===k));};grid.onscroll=syncTab;
-  box.appendChild(tabs);box.appendChild(grid);ov.appendChild(box);document.body.appendChild(ov);syncTab();}
+  if(m&&!onPick&&!edit){const eb=document.createElement("button");eb.type="button";eb.className="rxedbtn";eb.textContent="공감 줄 편집";eb.onclick=()=>openRxEdit(m);tabs.appendChild(eb);}
+  if(edit)box.appendChild(edit);box.appendChild(tabs);box.appendChild(grid);ov.appendChild(box);document.body.appendChild(ov);syncTab();}
+function openRxEdit(m){let q=rxQuick(),sel=0;const hd=document.createElement("div");hd.className="rxedit";
+  const draw=()=>{hd.innerHTML='<div class="rxedt"><b>공감 줄 편집</b><span>칸을 고르고 아래에서 이모지를 누르세요</span></div>';const row=document.createElement("div");row.className="rxslots";
+    q.forEach((em,i)=>{const b=document.createElement("button");b.type="button";b.textContent=em;b.className=i===sel?"on":"";b.onclick=()=>{sel=i;draw();};row.appendChild(b);});hd.appendChild(row);
+    const bt=document.createElement("div");bt.className="rxedbtns";const r=document.createElement("button");r.type="button";r.textContent="기본으로";r.onclick=()=>{q=RX_DEF.slice();sel=0;draw();};
+    const ok=document.createElement("button");ok.type="button";ok.className="prim";ok.textContent="저장";ok.onclick=()=>{rxQuickSave(q);closeRxAll();if(typeof toast==="function")toast("공감","공감 줄을 바꿨어요.",cur);};bt.appendChild(r);bt.appendChild(ok);hd.appendChild(bt);};
+  draw();openRxAll(null,em=>{const j=q.indexOf(em);if(j>=0&&j!==sel){q[j]=q[sel];}q[sel]=em;sel=(sel+1)%6;draw();},hd);}
 function closeRxAll(){const o=el("rxAllOv");if(o)o.remove();}
 el("emoBtn").onclick=()=>{const inp=el("input");if(inp.disabled||peek)return;let st=inp.selectionStart??inp.value.length,en=inp.selectionEnd??inp.value.length;
   openRxAll(null,em=>{const v=inp.value;inp.value=v.slice(0,st)+em+v.slice(en);st=en=st+em.length;inp.dispatchEvent(new Event("input",{bubbles:true}));});};
