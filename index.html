@@ -76,6 +76,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .photo{max-width:230px;max-height:280px;border-radius:16px;display:block;margin-bottom:4px;cursor:pointer}
 .filechip{display:inline-flex;align-items:center;gap:6px;background:var(--other);border:0;border-radius:14px;padding:9px 12px;font-size:14px;color:var(--txt);text-decoration:none;margin-bottom:4px;max-width:230px;word-break:break-all}
 .msg.me .filechip{background:var(--me);color:#fff}
+.bub a.lnk{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all;cursor:pointer}
 .aud{display:flex;align-items:center;gap:10px;background:var(--other);border-radius:18px;padding:10px 14px 10px 10px;width:240px;max-width:100%;box-sizing:border-box;margin-bottom:4px;color:var(--txt)}
 .msg.me .aud{background:var(--me);color:#fff}
 .aud .ap{width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
@@ -1599,7 +1600,9 @@ function pinMsg(m){if(!db||!cur)return;db.ref("pinned/"+cur).set({t:(m.t||"[첨�
 function renderPinBar(pin){const bar=el("pinBar");if(!pin){bar.style.display="none";bar.innerHTML="";return;}bar.style.display="";bar.innerHTML=svgIcon("pin")+'<span class="pintxt"></span><span class="pinx" title="고정 해제">✕</span>';bar.querySelector(".pintxt").textContent=(pin.u?pin.u+": ":"")+(pin.t||"");bar.querySelector(".pinx").onclick=e=>{e.stopPropagation();db.ref("pinned/"+cur).remove();};}
 
 // 멘션 하이라이트
-function renderText(container,text){const re=/(@[^\s@]{1,24})/g;let last=0,m;while((m=re.exec(text))){if(m.index>last)container.appendChild(document.createTextNode(text.slice(last,m.index)));const sp=document.createElement("span");sp.className="ment";sp.textContent=m[0];container.appendChild(sp);last=m.index+m[0].length;}if(last<text.length)container.appendChild(document.createTextNode(text.slice(last)));}
+function renderText(container,text){const re=/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)|(@[^\s@]{1,24})/gi;let last=0,m;while((m=re.exec(text))){if(m.index>last)container.appendChild(document.createTextNode(text.slice(last,m.index)));
+  if(m[1]){let u=m[1];const tr=(u.match(/[.,!?;:)\]}'"]+$/)||[""])[0];if(tr)u=u.slice(0,u.length-tr.length);const a=document.createElement("a");a.className="lnk";a.href=/^www\./i.test(u)?"https://"+u:u;a.target="_blank";a.rel="noopener noreferrer";a.textContent=u;a.onclick=e=>e.stopPropagation();container.appendChild(a);last=m.index+u.length;re.lastIndex=last;}
+  else{const sp=document.createElement("span");sp.className="ment";sp.textContent=m[0];container.appendChild(sp);last=m.index+m[0].length;}}if(last<text.length)container.appendChild(document.createTextNode(text.slice(last)));}
 
 
 // 채널 설정 모달 (만들기 / 이름변경 / 비밀번호)
