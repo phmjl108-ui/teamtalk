@@ -209,7 +209,12 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .vdl{color:#fff;text-decoration:none;font-size:13px;border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:6px 10px;white-space:nowrap}
 .vclose{background:rgba(255,255,255,.15);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0}
 .vbody{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:12px}
-.vbody img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.vbody img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;user-select:none;-webkit-user-drag:none}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:2}
+.vnav:hover{background:rgba(255,255,255,.28)}.vnav.prev{left:12px}.vnav.next{right:12px}
+.viewer.gal .vnav{display:flex}.viewer.gal .vnav:disabled{opacity:.25;cursor:default}
+.vcnt{color:#fff;font-size:13px;opacity:.75;white-space:nowrap;display:none}.viewer.gal .vcnt{display:inline}
+.vbody{position:relative;touch-action:pan-y}
 .vbody video,.vbody audio{max-width:100%;max-height:100%}
 .vframe{width:100%;height:100%;border:0;background:#fff;border-radius:8px}
 .vtext{width:100%;max-width:820px;max-height:100%;overflow:auto;background:#fff;color:#111;border-radius:10px;padding:16px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -742,8 +747,8 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 </div></div>
 
 <div class="viewer" id="viewer">
-  <div class="vbar"><span class="vname" id="viewerName"></span><a class="vdl" id="viewerDl" download>⤓ 다운로드</a><button class="vclose" id="viewerClose">✕</button></div>
-  <div class="vbody" id="viewerBody"></div>
+  <div class="vbar"><span class="vname" id="viewerName"></span><span class="vcnt" id="viewerCnt"></span><a class="vdl" id="viewerDl" download>⤓ 다운로드</a><button class="vclose" id="viewerClose">✕</button></div>
+  <div class="vbody" id="viewerBody"></div><button class="vnav prev" id="viewerPrev" aria-label="이전 사진">‹</button><button class="vnav next" id="viewerNext" aria-label="다음 사진">›</button>
 </div>
 
 <div class="msgsheetov" id="msgSheet"><div class="msgsheet" id="msgSheetInner"></div></div>
@@ -1078,9 +1083,9 @@ function renderFeed(){
     if(m.__deleted){const dt=document.createElement("div");dt.className="deltag";dt.textContent="🗑 삭제됨 · 관리자만 보임"+(m.delBy?(" · 삭제자 "+m.delBy):"");col.appendChild(dt);}
     if(m.reply){const q=document.createElement("div");q.className="quote";q.style.cursor="pointer";q.title="원본 메시지로 이동";const qn=document.createElement("div");qn.className="qn";qn.textContent="↩ "+(m.reply.u||"");const qt=document.createElement("div");qt.className="qt";qt.textContent=m.reply.t||"";q.appendChild(qn);q.appendChild(qt);q.onclick=e=>{e.stopPropagation();jumpToQuoted(m);};col.appendChild(q);}
     const cnodes=[];
-    if(m.img){const im=document.createElement("img");im.className="photo";im.src=m.img;im.onclick=()=>openViewer(m.img,"image.jpg","image");cnodes.push(im);}
+    if(m.img){const im=document.createElement("img");im.className="photo";im.src=m.img;im.onclick=()=>openGallery(m.img,"image.jpg");cnodes.push(im);}
     attArray(m).forEach(a=>{
-      if(a.kind==="image"){const im=document.createElement("img");im.className="photo";im.src=a.data;im.onclick=()=>openViewer(a.data,a.name||"image.jpg","image");cnodes.push(im);}
+      if(a.kind==="image"){const im=document.createElement("img");im.className="photo";im.src=a.data;im.onclick=()=>openGallery(a.data,a.name||"image.jpg");cnodes.push(im);}
       else if(a.kind==="video"&&a.clip){const vv=document.createElement("video");vv.className="photo";vv.src=a.data;vv.controls=true;vv.preload="metadata";vv.playsInline=true;vv.setAttribute("playsinline","");cnodes.push(vv);}
       else if(a.kind==="video"){const vv=document.createElement("video");vv.className="photo";vv.src=a.data;vv.muted=true;vv.loop=true;vv.autoplay=true;vv.playsInline=true;vv.setAttribute("playsinline","");vv.setAttribute("muted","");vv.onended=()=>{try{vv.currentTime=0;vv.play();}catch(e){}};vv.onclick=()=>openViewer(a.data,a.name||"anim","video");cnodes.push(vv);}
       else if(isAudioAtt(a)){cnodes.push(audioNode(a));}
@@ -1349,7 +1354,17 @@ function openViewer(data,name,kind){
   else{const d=document.createElement("div");d.className="vnone";d.textContent="이 형식은 미리보기를 지원하지 않습니다.\n아래 '다운로드'로 확인하세요.";body.appendChild(d);}
   el("viewer").classList.add("show");
 }
-function closeViewer(){el("viewer").classList.remove("show");el("viewerBody").innerHTML="";}
+// 대화방 사진 넘겨보기
+let galArr=[],galIdx=-1;
+function galList(){const r=[];(currentArr||[]).forEach(m=>{if(!m||m.__deleted||m.__gone||m.gone)return;if(m.img)r.push({d:m.img,n:"image.jpg"});attArray(m).forEach(a=>{if(a&&a.kind==="image"&&a.data)r.push({d:a.data,n:a.name||"image.jpg"});});});return r;}
+function openGallery(data,name){galArr=galList();galIdx=galArr.findIndex(x=>x.d===data);if(galIdx<0||galArr.length<2){galArr=[];galIdx=-1;openViewer(data,name,"image");return;}galShow();}
+function galShow(){const it=galArr[galIdx];openViewer(it.d,it.n,"image");el("viewer").classList.add("gal");el("viewerCnt").textContent=(galIdx+1)+" / "+galArr.length;el("viewerPrev").disabled=galIdx<=0;el("viewerNext").disabled=galIdx>=galArr.length-1;}
+function galGo(dir){if(galIdx<0)return;const n=galIdx+dir;if(n<0||n>=galArr.length)return;galIdx=n;galShow();}
+el("viewerPrev").onclick=e=>{e.stopPropagation();galGo(-1);};
+el("viewerNext").onclick=e=>{e.stopPropagation();galGo(1);};
+document.addEventListener("keydown",e=>{if(!el("viewer").classList.contains("show"))return;if(e.key==="Escape")closeViewer();else if(galIdx>=0&&e.key==="ArrowLeft")galGo(-1);else if(galIdx>=0&&e.key==="ArrowRight")galGo(1);});
+(()=>{let sx=0,sy=0,on=false;const b=el("viewerBody");b.addEventListener("touchstart",e=>{if(galIdx<0||e.touches.length!==1){on=false;return;}on=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});b.addEventListener("touchend",e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3)galGo(dx<0?1:-1);},{passive:true});})();
+function closeViewer(){el("viewer").classList.remove("show","gal");el("viewerBody").innerHTML="";galArr=[];galIdx=-1;}
 el("viewerClose").onclick=closeViewer;
 el("viewer").onclick=e=>{if(e.target===el("viewer"))closeViewer();};
 el("viewerBody").onclick=e=>{if(e.target===el("viewerBody"))closeViewer();};
