@@ -210,7 +210,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .vclose{background:rgba(255,255,255,.15);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0}
 .vbody{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:12px}
 .vbody img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;user-select:none;-webkit-user-drag:none}
-.vnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:2}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:2}
 .vnav:hover{background:rgba(255,255,255,.28)}.vnav.prev{left:12px}.vnav.next{right:12px}
 .viewer.gal .vnav{display:flex}.viewer.gal .vnav:disabled{opacity:.25;cursor:default}
 .vcnt{color:#fff;font-size:13px;opacity:.75;white-space:nowrap;display:none}.viewer.gal .vcnt{display:inline}
@@ -748,7 +748,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 
 <div class="viewer" id="viewer">
   <div class="vbar"><span class="vname" id="viewerName"></span><span class="vcnt" id="viewerCnt"></span><a class="vdl" id="viewerDl" download>⤓ 다운로드</a><button class="vclose" id="viewerClose">✕</button></div>
-  <div class="vbody" id="viewerBody"></div><button class="vnav prev" id="viewerPrev" aria-label="이전 사진">‹</button><button class="vnav next" id="viewerNext" aria-label="다음 사진">›</button>
+  <div class="vbody" id="viewerBody"></div><button class="vnav prev" id="viewerPrev" aria-label="이전 사진"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="vnav next" id="viewerNext" aria-label="다음 사진"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>
 
 <div class="msgsheetov" id="msgSheet"><div class="msgsheet" id="msgSheetInner"></div></div>
