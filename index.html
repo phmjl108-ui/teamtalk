@@ -108,6 +108,11 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 @keyframes tbounce{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
 .attachstrip{display:none;gap:8px;padding:8px 12px 0;overflow-x:auto}
 .attachstrip.show{display:flex}
+.bigvid{width:240px;max-width:100%;height:150px;border-radius:12px;background:#111;color:#fff;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:13px}
+.bigvid .pl{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.bigvid .bn{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
+.upbar{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:rgba(25,31,40,.92);color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;display:none}
+.upbar.show{display:block}
 .pchip{position:relative;flex-shrink:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 8px;display:flex;align-items:center;gap:6px;font-size:12px;max-width:150px}
 .pchip img,.pchip video{width:40px;height:40px;object-fit:cover;border-radius:6px;display:block}
 .pchip .x{position:absolute;top:-7px;right:-7px;background:#ff3b30;color:#fff;border-radius:50%;width:18px;height:18px;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -534,7 +539,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
   <button type="button" class="torecent" id="toRecent" aria-label="최근 메시지로 이동"><span class="ar">↓</span>최근 메시지</button>
   <div class="banner" id="banNote" style="display:none">🚫 현재 메시지 전송이 제한되어 있습니다.</div>
   <div class="typing" id="typing"></div>
-  <div class="attachstrip" id="attachStrip"></div>
+  <div class="attachstrip" id="attachStrip"></div><div class="upbar" id="upBar"></div>
   <div class="quotebar" id="quoteBar" style="display:none"><span class="qic" id="quoteIc"></span><div class="quote"><div class="qn" id="quoteName"></div><div class="qt" id="quoteText"></div></div><button class="qx" id="quoteCancel" type="button" aria-label="답장 취소">✕</button></div>
   <form class="composer" id="composer">
     <div class="mentionpop" id="mentionPop"></div>
@@ -1086,6 +1091,7 @@ function renderFeed(){
     if(m.img){const im=document.createElement("img");im.className="photo";im.src=m.img;im.onclick=()=>openGallery(m.img,"image.jpg");cnodes.push(im);}
     attArray(m).forEach(a=>{
       if(a.kind==="image"){const im=document.createElement("img");im.className="photo";im.src=a.data;im.onclick=()=>openGallery(a.data,a.name||"image.jpg");cnodes.push(im);}
+      else if(a.kind==="video"&&a.clip&&a.blob){cnodes.push(bigVidNode(a));}
       else if(a.kind==="video"&&a.clip){const vv=document.createElement("video");vv.className="photo";vv.src=a.data;vv.controls=true;vv.preload="metadata";vv.playsInline=true;vv.setAttribute("playsinline","");cnodes.push(vv);}
       else if(a.kind==="video"){const vv=document.createElement("video");vv.className="photo";vv.src=a.data;vv.muted=true;vv.loop=true;vv.autoplay=true;vv.playsInline=true;vv.setAttribute("playsinline","");vv.setAttribute("muted","");vv.onended=()=>{try{vv.currentTime=0;vv.play();}catch(e){}};vv.onclick=()=>openViewer(a.data,a.name||"anim","video");cnodes.push(vv);}
       else if(isAudioAtt(a)){cnodes.push(audioNode(a));}
@@ -1207,11 +1213,13 @@ async function deleteMsg(key){if(!key||!db)return;if(!confirm("이 메시지를 
   db.ref(msgPath(cur)+"/"+key).remove();}
 
 // 전송 (텍스트 + 첨부)
-el("composer").onsubmit=e=>{e.preventDefault();if(peek)return;if(pend.reduce((n,a)=>n+((a.data&&a.data.length)||0),0)>15*1048576){alert("한 번에 보내는 첨부 합계가 너무 커요(약 11MB까지). 나눠서 보내 주세요.");return;}if(banned&&banned[clientId]){applyBan();return;}const v=el("input").value.trim();if((!v&&!pend.length)||!db)return;const msg={u:me,cid:clientId,t:v,ts:Date.now()};if(pend.length)msg.atts=pend.map(a=>a.kind==="image"?{kind:"image",data:a.data}:a.kind==="video"?(a.clip?{kind:"video",clip:true,data:a.data,name:a.name,size:a.size}:{kind:"video",data:a.data,name:a.name}):{kind:"file",data:a.data,name:a.name,size:a.size});if(replyTo)msg.reply={u:replyTo.u,t:replyTo.t};db.ref(msgPath(cur)).push(msg);const prev=v||(pend.some(a=>a.kind==="image")?"사진":pend.some(a=>a.kind==="video")?(pend.some(a=>a.clip)?"동영상":"GIF"):"파일");
+el("composer").onsubmit=e=>{e.preventDefault();if(peek)return;if(pend.reduce((n,a)=>n+((!a.big&&a.data&&a.data.length)||0),0)>15*1048576){alert("한 번에 보내는 첨부 합계가 너무 커요(약 11MB까지). 나눠서 보내 주세요.");return;}if(banned&&banned[clientId]){applyBan();return;}const v=el("input").value.trim();if((!v&&!pend.length)||!db)return;const msg={u:me,cid:clientId,t:v,ts:Date.now()};if(pend.some(a=>a.big)){const pp=pend.slice(),rp=replyTo,k0=cur;pend=[];renderPend();el("input").value="";autoGrow();stopTyping();cancelReply();closeMentionPop();sendWithBig(pp,v,rp,k0);return;}if(pend.length)msg.atts=pend.map(a=>a.kind==="image"?{kind:"image",data:a.data}:a.kind==="video"?(a.clip?{kind:"video",clip:true,data:a.data,name:a.name,size:a.size}:{kind:"video",data:a.data,name:a.name}):{kind:"file",data:a.data,name:a.name,size:a.size});if(replyTo)msg.reply={u:replyTo.u,t:replyTo.t};db.ref(msgPath(cur)).push(msg);const prev=v||(pend.some(a=>a.kind==="image")?"사진":pend.some(a=>a.kind==="video")?(pend.some(a=>a.clip)?"동영상":"GIF"):"파일");
   if(isDM(cur)){const pid=curPeer?curPeer.id:dmPeerOf(cur);const t=Date.now();db.ref("dmIndex/"+clientId+"/"+pid).update({name:(curPeer&&curPeer.name)||(profiles[pid]&&profiles[pid].name)||"대화",ts:t});db.ref("dmIndex/"+pid+"/"+clientId).update({name:me,ts:t});}
   else{bumpSeq(cur);db.ref("meta/"+cur+"/last").set({u:me,t:prev.slice(0,40),ts:Date.now()});}
   pend=[];renderPend();el("input").value="";autoGrow();stopTyping();cancelReply();closeMentionPop();};
 
+async function sendWithBig(pp,v,rp,k0){try{const atts=[];for(const a of pp){if(a.big)atts.push(await uploadBigVid(a));else atts.push(a.kind==="image"?{kind:"image",data:a.data}:a.kind==="video"?(a.clip?{kind:"video",clip:true,data:a.data,name:a.name,size:a.size}:{kind:"video",data:a.data,name:a.name}):{kind:"file",data:a.data,name:a.name,size:a.size});}
+  upBar("");quickSendTo(k0,v,Object.assign({atts:atts},rp?{reply:{u:rp.u,t:rp.t}}:{}));}catch(err){upBar("");alert("동영상을 올리지 못했어요. 다시 시도해 주세요.");}}
 // 첨부(이미지+파일) / 클립보드 붙여넣기 / 미리보기
 el("attachBtn").onclick=()=>el("attachFile").click();
 el("attachFile").onchange=e=>{addFiles(e.target.files);e.target.value="";};
@@ -1222,12 +1230,24 @@ document.addEventListener("dragenter",e=>{if(!hasF(e))return;e.preventDefault();
 document.addEventListener("dragover",e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect=(peek||!me)?"none":"copy";});
 document.addEventListener("dragleave",e=>{if(!hasF(e))return;dc=Math.max(0,dc-1);if(!dc)document.body.classList.remove("dropping");});
 document.addEventListener("drop",e=>{if(!hasF(e))return;e.preventDefault();dc=0;document.body.classList.remove("dropping");if(peek||!me||el("input").disabled)return;const fs=e.dataTransfer.files;if(fs&&fs.length)addFiles(fs);});})();
+const VID_MAX=100*1048576, VID_PART=6*1048576; // 큰 동영상은 6MB씩 나눠 blob/ 에 저장
+function vidPartB64(f,i){return readData(f.slice(i*VID_PART,(i+1)*VID_PART)).then(d=>String(d).slice(String(d).indexOf(",")+1));}
+function upBar(t){const b=el("upBar");if(!b)return;b.textContent=t||"";b.classList.toggle("show",!!t);}
+async function uploadBigVid(a){const key=db.ref("blob").push().key,n=Math.ceil(a.file.size/VID_PART);await db.ref("blob/"+key).set({ts:Date.now(),n:n});
+  for(let i=0;i<n;i++){upBar("동영상 올리는 중 "+Math.round(i/n*100)+"%");await db.ref("blob/"+key+"/p/"+i).set(await vidPartB64(a.file,i));}
+  return {kind:"video",clip:true,blob:key,parts:n,mime:a.file.type||"video/mp4",name:a.name,size:a.size};}
+const blobUrls={};
+async function loadBlobVid(a,onProg){if(blobUrls[a.blob])return blobUrls[a.blob];const bufs=[];for(let i=0;i<a.parts;i++){if(onProg)onProg(i,a.parts);const b64=(await db.ref("blob/"+a.blob+"/p/"+i).once("value")).val();if(!b64)throw new Error("gone");bufs.push(await (await fetch("data:application/octet-stream;base64,"+b64)).arrayBuffer());}
+  return blobUrls[a.blob]=URL.createObjectURL(new Blob(bufs,{type:a.mime||"video/mp4"}));}
+function bigVidNode(a){const b=document.createElement("button");b.type="button";b.className="bigvid";b.innerHTML='<span class="pl"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span><span class="bn"></span><span class="bs"></span>';b.querySelector(".bn").textContent=a.name||"동영상";b.querySelector(".bs").textContent=a.size?fmtSize(a.size):"";
+  b.onclick=async e=>{e.stopPropagation();if(b.dataset.busy)return;b.dataset.busy="1";const bs=b.querySelector(".bs");try{const u=await loadBlobVid(a,(i,n)=>bs.textContent="불러오는 중 "+Math.round(i/n*100)+"%");const vv=document.createElement("video");vv.className="photo";vv.src=u;vv.controls=true;vv.playsInline=true;vv.setAttribute("playsinline","");b.replaceWith(vv);vv.play().catch(()=>{});}catch(err){bs.textContent="동영상을 불러올 수 없어요(정리됐을 수 있음)";delete b.dataset.busy;}};return b;}
 const ATT_MAX=7*1048576; // DB 한 값 최대 10MB(base64 1.33배) → 원본 7MB
 async function addFiles(files){
   for(const f of files){
     if(pend.length>=6){alert("한 번에 최대 6개까지 첨부할 수 있어요.");break;}
     if(f.type==="image/gif"){let ok=false;if(canConvertGif()){try{const vd=await gifToVideo(f);if(vd.length*0.75<f.size){pend.push({kind:"video",data:vd,name:(f.name||"anim").replace(/\.gif$/i,"")+(/^data:video\/mp4/.test(vd)?".mp4":".webm")});ok=true;}}catch(err){}}if(!ok){try{pend.push({kind:"image",data:await readData(f),name:f.name||"image.gif"});}catch(err){}}}
     else if(f.type&&f.type.indexOf("image/")===0){try{pend.push({kind:"image",data:await shrink(f,1000,0.6),name:f.name||"image.jpg"});}catch(err){}}
+    else if(f.type&&f.type.indexOf("video/")===0&&f.size>ATT_MAX){if(f.size>VID_MAX){alert('"'+(f.name||"동영상")+'"은 100MB를 넘어 첨부할 수 없어요.');continue;}pend.push({kind:"video",clip:true,big:true,file:f,data:URL.createObjectURL(f),name:f.name||"video",size:f.size});}
     else{if(f.size>ATT_MAX){alert('"'+(f.name||"파일")+'"은 7MB를 넘어 첨부할 수 없어요.');continue;}if(f.type&&f.type.indexOf("video/")===0)pend.push({kind:"video",clip:true,data:await readData(f),name:f.name||"video",size:f.size});else pend.push({kind:"file",data:await readData(f),name:f.name||"file",size:f.size});}
   }
   renderPend();
@@ -1348,7 +1368,7 @@ function openViewer(data,name,kind){
   el("viewerName").textContent=name||"";el("viewerDl").href=data;el("viewerDl").download=name||"file";
   if(kind==="image"||/^image\//.test(mime)){const im=document.createElement("img");im.src=data;body.appendChild(im);}
   else if(mime==="application/pdf"){const f=document.createElement("iframe");f.className="vframe";f.src=data;body.appendChild(f);}
-  else if(/^video\//.test(mime)){const v=document.createElement("video");v.src=data;v.controls=true;body.appendChild(v);}
+  else if(/^video\//.test(mime)||(kind==="video"&&/^blob:/.test(data))){const v=document.createElement("video");v.src=data;v.controls=true;body.appendChild(v);}
   else if(/^audio\//.test(mime)){const a=document.createElement("audio");a.src=data;a.controls=true;body.appendChild(a);}
   else if(/^text\//.test(mime)||/(json|xml|csv|javascript|html|svg)/.test(mime)){const pre=document.createElement("pre");pre.className="vtext";pre.textContent="불러오는 중…";body.appendChild(pre);fetch(data).then(r=>r.text()).then(t=>pre.textContent=t.slice(0,300000)).catch(()=>pre.textContent="미리볼 수 없습니다.");}
   else{const d=document.createElement("div");d.className="vnone";d.textContent="이 형식은 미리보기를 지원하지 않습니다.\n아래 '다운로드'로 확인하세요.";body.appendChild(d);}
@@ -1440,7 +1460,7 @@ function loadNset(){try{const s=JSON.parse(localStorage.getItem(NSET_LS));if(s&&
 function saveNset(){try{localStorage.setItem(NSET_LS,JSON.stringify(nset));}catch(e){}}
 function applyNotifPos(){const w=el("toasts");if(w)w.classList.toggle("pos-top",nset.pos==="top");}
 function matchKeyword(text){if(!text||!nset.keywords.length)return null;const low=(""+text).toLowerCase();for(const k of nset.keywords){if(k&&low.indexOf(k.toLowerCase())>=0)return k;}return null;}
-function quickSendTo(k,text,extra){const v=(text||"").trim();if(!v||!db||!me)return false;if(banned&&banned[clientId]){applyBan();return false;}const msg=Object.assign({u:me,cid:clientId,t:v,ts:Date.now()},extra||{});db.ref(msgPath(k)).push(msg);const prev=v.slice(0,40);if(isDM(k)){const pid=dmPeerOf(k);const t=Date.now();if(pid){db.ref("dmIndex/"+clientId+"/"+pid).update({name:(profiles[pid]&&profiles[pid].name)||"대화",ts:t});db.ref("dmIndex/"+pid+"/"+clientId).update({name:me,ts:t});}}else{try{bumpSeq(k);}catch(e){}db.ref("meta/"+k+"/last").set({u:me,t:prev,ts:Date.now()});}return true;}
+function quickSendTo(k,text,extra){const v=(text||"").trim();if((!v&&!(extra&&extra.atts))||!db||!me)return false;if(banned&&banned[clientId]){applyBan();return false;}const msg=Object.assign({u:me,cid:clientId,t:v,ts:Date.now()},extra||{});db.ref(msgPath(k)).push(msg);const prev=(v||"동영상").slice(0,40);if(isDM(k)){const pid=dmPeerOf(k);const t=Date.now();if(pid){db.ref("dmIndex/"+clientId+"/"+pid).update({name:(profiles[pid]&&profiles[pid].name)||"대화",ts:t});db.ref("dmIndex/"+pid+"/"+clientId).update({name:me,ts:t});}}else{try{bumpSeq(k);}catch(e){}db.ref("meta/"+k+"/last").set({u:me,t:prev,ts:Date.now()});}return true;}
 const ADMIN_NAME="혜밍웨이";
 function isAdmin(){return me===ADMIN_NAME;}
 function refreshAdminBtn(){el("adminBtn").style.display=isAdmin()?"":"none";}

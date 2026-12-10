@@ -22,7 +22,7 @@ if (h >= 23 || h < 6) {
   const pn = await get("policy/purgedNight");
   if (pn === tag) { console.log("이미 정리됨", tag); process.exit(0); }
   console.log("밤 정리(전부)", tag);
-  await patch({ msg: null, dm: null, meta: null, pinned: null, thread: null, deleted: null, "policy/purgedNight": tag });
+  await patch({ msg: null, dm: null, meta: null, pinned: null, thread: null, deleted: null, blob: null, "policy/purgedNight": tag });
 } else {
   // 오늘 오전 6시(한국) 이전만
   const cut = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate(), 6) - 9 * 3600e3;
@@ -33,6 +33,7 @@ if (h >= 23 || h < 6) {
   for (const k of await shallow("dm")) await sweep(`dm/${k}/msg`);
   for (const ch of await shallow("thread")) for (const p of await shallow(`thread/${ch}`)) await sweep(`thread/${ch}/${p}`);
   await sweep("deleted");
+  for (const k of await shallow("blob")) { const t = await get(`blob/${k}/ts`); if (t == null || t < cut) up[`blob/${k}`] = null; } // 큰 동영상 조각
   const pin = (await get("pinned")) || {}; for (const [ch, p] of Object.entries(pin)) if (p && (p.ts == null || p.ts < cut)) up[`pinned/${ch}`] = null;
   const meta = (await get("meta")) || {}; for (const [ch, v] of Object.entries(meta)) if (v && v.last && (v.last.ts == null || v.last.ts < cut)) up[`meta/${ch}/last`] = null;
   console.log("지울 항목", Object.keys(up).length);
