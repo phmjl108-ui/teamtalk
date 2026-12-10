@@ -1230,7 +1230,7 @@ document.addEventListener("dragenter",e=>{if(!hasF(e))return;e.preventDefault();
 document.addEventListener("dragover",e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect=(peek||!me)?"none":"copy";});
 document.addEventListener("dragleave",e=>{if(!hasF(e))return;dc=Math.max(0,dc-1);if(!dc)document.body.classList.remove("dropping");});
 document.addEventListener("drop",e=>{if(!hasF(e))return;e.preventDefault();dc=0;document.body.classList.remove("dropping");if(peek||!me||el("input").disabled)return;const fs=e.dataTransfer.files;if(fs&&fs.length)addFiles(fs);});})();
-const VID_MAX=100*1048576, VID_PART=6*1048576; // 큰 동영상은 6MB씩 나눠 blob/ 에 저장
+const VID_MAX=300*1048576, VID_PART=6*1048576; // 큰 동영상은 6MB씩 나눠 blob/ 에 저장
 function vidPartB64(f,i){return readData(f.slice(i*VID_PART,(i+1)*VID_PART)).then(d=>String(d).slice(String(d).indexOf(",")+1));}
 function upBar(t){const b=el("upBar");if(!b)return;b.textContent=t||"";b.classList.toggle("show",!!t);}
 async function uploadBigVid(a){const key=db.ref("blob").push().key,n=Math.ceil(a.file.size/VID_PART);await db.ref("blob/"+key).set({ts:Date.now(),n:n});
@@ -1247,7 +1247,7 @@ async function addFiles(files){
     if(pend.length>=6){alert("한 번에 최대 6개까지 첨부할 수 있어요.");break;}
     if(f.type==="image/gif"){let ok=false;if(canConvertGif()){try{const vd=await gifToVideo(f);if(vd.length*0.75<f.size){pend.push({kind:"video",data:vd,name:(f.name||"anim").replace(/\.gif$/i,"")+(/^data:video\/mp4/.test(vd)?".mp4":".webm")});ok=true;}}catch(err){}}if(!ok){try{pend.push({kind:"image",data:await readData(f),name:f.name||"image.gif"});}catch(err){}}}
     else if(f.type&&f.type.indexOf("image/")===0){try{pend.push({kind:"image",data:await shrink(f,1000,0.6),name:f.name||"image.jpg"});}catch(err){}}
-    else if(f.type&&f.type.indexOf("video/")===0&&f.size>ATT_MAX){if(f.size>VID_MAX){alert('"'+(f.name||"동영상")+'"은 100MB를 넘어 첨부할 수 없어요.');continue;}pend.push({kind:"video",clip:true,big:true,file:f,data:URL.createObjectURL(f),name:f.name||"video",size:f.size});}
+    else if(f.type&&f.type.indexOf("video/")===0&&f.size>ATT_MAX){if(f.size>VID_MAX){alert('"'+(f.name||"동영상")+'"은 300MB를 넘어 첨부할 수 없어요.');continue;}pend.push({kind:"video",clip:true,big:true,file:f,data:URL.createObjectURL(f),name:f.name||"video",size:f.size});}
     else{if(f.size>ATT_MAX){alert('"'+(f.name||"파일")+'"은 7MB를 넘어 첨부할 수 없어요.');continue;}if(f.type&&f.type.indexOf("video/")===0)pend.push({kind:"video",clip:true,data:await readData(f),name:f.name||"video",size:f.size});else pend.push({kind:"file",data:await readData(f),name:f.name||"file",size:f.size});}
   }
   renderPend();
