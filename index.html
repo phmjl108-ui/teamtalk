@@ -617,6 +617,16 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
   <button class="ghost" id="chanClose">닫기</button>
 </div></div>
 
+<div class="ov" id="lockOv"><div class="card">
+  <h3 id="lockTitle"></h3>
+  <p id="lockMsg"></p>
+  <input type="password" id="lockPw" placeholder="비밀번호" autocomplete="off">
+  <div class="err" id="lockErr"></div>
+  <button id="lockEnter">들어가기</button>
+  <button class="ghost" id="lockDm" style="display:none"></button>
+  <button class="ghost" id="lockClose">닫기</button>
+</div></div>
+
 <div class="ov" id="peerOv"><div class="card">
   <div class="peerbg" id="peerBg"></div>
   <div class="pavwrap"><div class="pav" id="peerAv" style="cursor:default"></div></div>
@@ -1041,12 +1051,23 @@ function attachFeed(){
 }
 function openCh(name){
   const pw=chanPw(name);
-  if(pw && !unlocked.has(name) && !isAdmin()){const inp=prompt('🔒 "'+name+'" 채널 비밀번호');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}unlocked.add(name);saveUnlocked();}
+  if(pw && !unlocked.has(name) && !isAdmin()){showLock(name);return;}
   if(cur&&db&&cur!==name)db.ref("typing/"+cur+"/"+clientId).remove();
   cur=name;curPeer=null;try{localStorage.setItem(LS+"_cur",name)}catch(e){}
   el("chName").textContent="# "+name;el("chName").title="채널 설정";
   peek=false;el("peekBack").style.display="none";markSeen(name);renderCh();attachFeed();applyBan();
 }
+// 잠긴 채널: 비밀번호 입력 + 개설자에게 1:1 문의
+let lockName=null;
+function showLock(name){lockName=name;el("lockTitle").textContent="🔒 "+name;el("lockPw").value="";el("lockErr").textContent="";
+  const v=allChans[name]||{};const setBy=(by,cid)=>{if(lockName!==name)return;const pid=cid||(by?nameKey(by):null);
+    el("lockMsg").textContent=by?"들어가려면 비밀번호가 필요해요. 비밀번호는 개설자 "+by+"님에게 문의하세요.":"들어가려면 비밀번호가 필요해요. 개설자 기록이 없어 관리자에게 문의하세요.";
+    const b=el("lockDm");if(by&&pid&&pid!==clientId){b.textContent="💬 "+by+"님에게 1:1로 문의하기";b.style.display="block";b.onclick=()=>{el("lockOv").classList.remove("show");openDM(pid,by);closeDrawer();};}else b.style.display="none";};
+  setBy(v.by,v.byCid);if(!v.by&&db)db.ref("chanLog/"+name).once("value").then(s=>{const l=s.val();if(l&&l.by)setBy(l.by,l.cid);});
+  el("lockOv").classList.add("show");setTimeout(()=>el("lockPw").focus(),50);}
+el("lockEnter").onclick=()=>{const name=lockName;if(!name)return;const pw=chanPw(name);if(hash(el("lockPw").value)!==pw){el("lockErr").textContent="비밀번호가 틀렸어요.";return;}unlocked.add(name);saveUnlocked();el("lockOv").classList.remove("show");openCh(name);closeDrawer();};
+el("lockPw").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();el("lockEnter").onclick();}};
+el("lockClose").onclick=()=>el("lockOv").classList.remove("show");
 function openDM(peerId,peerName){
   if(!peerId||peerId===clientId){alert("자기 자신과는 1:1 대화를 할 수 없어요.");return;}
   const key=dmKey(clientId,peerId);const nm=peerName||(profiles[peerId]&&profiles[peerId].name)||"대화";
@@ -1702,7 +1723,7 @@ el("chanSave").onclick=async()=>{
   if(!chanEdit){
     if(allChans[nm]){el("chanErr").textContent="이미 있는 채널이에요.";return;}
     const inv={};el("chanInviteList").querySelectorAll("input:checked").forEach(c=>{inv[c.value]=c.dataset.n;});
-    const nv={};if(pw)nv.pw=hash(pw);if(Object.keys(inv).length){inv[clientId]=me;nv.members=inv;nv.by=me;}
+    const nv={};if(pw)nv.pw=hash(pw);if(Object.keys(inv).length){inv[clientId]=me;nv.members=inv;}if(Object.keys(nv).length){nv.by=me;nv.byCid=clientId;}
     db.ref("channels/"+nm).set(Object.keys(nv).length?nv:1);if(pw){logPw(nm,"set");unlocked.add(nm);saveUnlocked();}
     el("chanOv").classList.remove("show");openCh(nm);closeDrawer();return;
   }
