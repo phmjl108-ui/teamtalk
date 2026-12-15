@@ -113,6 +113,16 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
 .bigvid .bn{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
 .upbar{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:rgba(25,31,40,.92);color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;display:none}
 .upbar.show{display:block}
+.chsec{text-align:left;margin:4px 0 10px}
+.chsec .cl{font-size:13px;font-weight:600;color:var(--txt);margin:0 0 6px}
+.chsec .cl small{font-weight:400;color:var(--muted)}
+.chpeople{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:2px;border-radius:12px;background:var(--bg-2);padding:6px}
+.chp{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;font-size:14px;cursor:default}
+label.chp{cursor:pointer}label.chp:hover{background:var(--sel,rgba(0,0,0,.05))}
+.chp .pa{width:26px;height:26px;border-radius:50%;background-size:cover;background-position:center;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.chp .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chp .ps{font-size:12px;color:var(--muted)}
+.chp input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .pchip{position:relative;flex-shrink:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 8px;display:flex;align-items:center;gap:6px;font-size:12px;max-width:150px}
 .pchip img,.pchip video{width:40px;height:40px;object-fit:cover;border-radius:6px;display:block}
 .pchip .x{position:absolute;top:-7px;right:-7px;background:#ff3b30;color:#fff;border-radius:50%;width:18px;height:18px;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -598,6 +608,8 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
   <input type="password" id="chanPwInput" placeholder="비밀번호 (비우면 공개)">
   <p id="chanHint">🔒 비밀번호를 넣으면 입장·삭제할 때 비번이 필요합니다.</p>
   <p id="chanPwLog" style="display:none;font-size:13px;color:var(--muted);margin:-4px 0 8px"></p>
+  <div class="chsec" id="chanInvite" style="display:none"><div class="cl">초대할 사람 <small>(아무도 고르지 않으면 모두에게 공개)</small></div><div class="chpeople" id="chanInviteList"></div></div>
+  <div class="chsec" id="chanMembers" style="display:none"><div class="cl" id="chanMembersTitle"></div><div class="chpeople" id="chanMembersList"></div></div>
   <div class="err" id="chanErr"></div>
   <button id="chanSave">만들기</button>
   <button class="ghost" id="chanRemovePw" style="display:none">🔓 공개로 전환 (비밀번호 없애기)</button>
@@ -813,6 +825,11 @@ try{clientId=localStorage.getItem(LS+"_cid")||(crypto.randomUUID?crypto.randomUU
 let unlocked=new Set();try{unlocked=new Set(JSON.parse(localStorage.getItem(LS+"_unlocked")||"[]"))}catch(e){}
 function saveUnlocked(){try{localStorage.setItem(LS+"_unlocked",JSON.stringify([...unlocked]))}catch(e){}}
 function logPw(nm,act){if(db)db.ref("chanLog/"+nm).set({act:act,by:me,cid:clientId,ts:Date.now()});}
+const PUB_CH="공용방";let allChans={};
+function chanMembersOf(name){const v=allChans[name];return (v&&typeof v==="object"&&v.members)?v.members:null;}
+function canSeeCh(name){if(name===PUB_CH)return true;const m=chanMembersOf(name);return !m||isAdmin()||!!m[clientId];}
+function visibleChans(){const o={};Object.keys(allChans).forEach(n=>{if(canSeeCh(n))o[n]=allChans[n];});if(!o[PUB_CH])o[PUB_CH]=1;return o;}
+function personRow(cid,nm,tag){const p=profiles[cid]||{};const r=document.createElement(tag||"div");r.className="chp";const a=document.createElement("span");a.className="pa";if(p.img){a.style.backgroundImage="url("+p.img+")";}else{a.textContent=init(nm);a.style.backgroundColor=avatarColor(nm);}const n=document.createElement("span");n.className="pn";n.textContent=nm+(cid===clientId?" (나)":"");r.appendChild(a);r.appendChild(n);return r;}
 function chanPw(name){const v=chans[name];return (v&&typeof v==="object"&&v.pw)?v.pw:null;}
 let lastCur=null, unreadN={}, seenKey={}, lastKeyOf={}, watchers={};
 try{unreadN=JSON.parse(localStorage.getItem(LS+"_unread")||"{}")}catch(e){}
@@ -915,7 +932,7 @@ function boot(nick){
   let opened=false;
   db.ref("chanDeco").on("value",s=>{chanDeco=s.val()||{};renderCh();applyDeco();});
   db.ref("cfg/giphyKey").on("value",s=>{giphyKey=s.val()||"";});
-  db.ref("channels").on("value",s=>{chans=s.val()||{};if(!Object.keys(chans).length)chans={"일반":1};syncWatchers();if(!opened){opened=true;const st=(lastCur&&chans[lastCur])?lastCur:Object.keys(chans)[0];openCh(st);}else if(!isDM(cur)&&!chans[cur]){openCh(Object.keys(chans)[0]);}renderCh();});
+  db.ref("channels").on("value",s=>{allChans=s.val()||{};if(!allChans[PUB_CH]||typeof allChans[PUB_CH]==="object")db.ref("channels/"+PUB_CH).set(1);chans=visibleChans();syncWatchers();if(!opened){opened=true;const st=(lastCur&&chans[lastCur])?lastCur:Object.keys(chans)[0];openCh(st);}else if(!isDM(cur)&&!chans[cur]){openCh(Object.keys(chans)[0]);}renderCh();});
 }
 function refreshMyAv(){const p=profiles[clientId];const a=el("miniAv");if(p&&p.img){a.style.backgroundImage="url("+p.img+")";}else{a.style.backgroundImage="";a.style.backgroundColor=avatarColor(me);}}
 function closeDrawer(){el("side").classList.remove("open");el("scrim").classList.remove("show");}
@@ -929,7 +946,7 @@ function mkChannelRow(name){
   ed.onclick=e=>{e.stopPropagation();openChanModal(name);};
   const del=document.createElement("span");del.className="act";del.innerHTML=svgIcon("trash");del.title="채널 삭제";del.setAttribute("aria-label","채널 삭제");
   del.onclick=e=>{e.stopPropagation();deleteChannel(name);};
-  d.appendChild(nm);d.appendChild(mkStar(name));d.appendChild(ed);d.appendChild(del);
+  d.appendChild(nm);d.appendChild(mkStar(name));d.appendChild(ed);if(name!==PUB_CH)d.appendChild(del);
   const u=unreadOf(name);if(u>0&&name!==cur){const bg=document.createElement("span");bg.className="badge";bg.textContent=u>99?"99+":u;d.appendChild(bg);}
   d.onclick=()=>{openCh(name);closeDrawer();};
   return d;
@@ -971,6 +988,7 @@ async function adminDeleteConv(key,label){
 }
 function lab(w,txt){const l=document.createElement("div");l.className="chlab";l.textContent=txt;w.appendChild(l);}
 function renderCh(){
+  chans=visibleChans();
   const w=el("chlist");w.innerHTML="";
   // 삭제된 계정(프로필 없는 상대)은 DM 목록에서 숨기고 내 dmIndex에서도 정리 (프로필 로드 후에만)
   if(db&&profiles&&profiles[clientId]){Object.keys(dms).forEach(pid=>{if(!profiles[pid]){delete dms[pid];db.ref("dmIndex/"+clientId+"/"+pid).remove();}});}
@@ -1659,6 +1677,16 @@ function openChanModal(name){
   el("chanSave").textContent=name?"저장":"만들기";
   el("chanRemovePw").style.display=locked?"block":"none";
   el("chanErr").textContent="";
+  const isPub=name===PUB_CH;el("chanPwInput").style.display=isPub?"none":"";el("chanHint").style.display=isPub?"none":"";el("chanName").disabled=isPub;if(isPub)el("chanRemovePw").style.display="none";
+  const ivw=el("chanInvite"),ivl=el("chanInviteList");ivl.innerHTML="";ivw.style.display=name?"none":"block";
+  if(!name){Object.keys(profiles).filter(c=>c!==clientId&&profiles[c]&&profiles[c].name).sort((a,b)=>profiles[a].name.localeCompare(profiles[b].name)).forEach(c=>{const r=personRow(c,profiles[c].name,"label");const cb=document.createElement("input");cb.type="checkbox";cb.value=c;cb.dataset.n=profiles[c].name;r.appendChild(cb);ivl.appendChild(r);});if(!ivl.children.length)ivw.style.display="none";}
+  const mw=el("chanMembers"),ml=el("chanMembersList");ml.innerHTML="";mw.style.display="none";
+  if(name&&db){const mem=chanMembersOf(name);db.ref("reads/"+name).once("value").then(s=>{if(chanEdit!==name)return;const rd=s.val()||{};let list,title;
+    if(isPub){list=Object.keys(profiles).filter(c=>profiles[c]&&profiles[c].name);title="모든 사용자 "+list.length+"명";}
+    else if(mem){list=Object.keys(mem);title="초대된 사람 "+list.length+"명";}
+    else{list=Object.keys(rd).filter(c=>profiles[c]);title="들어온 사람 "+list.length+"명 (공개 채널)";}
+    list.sort((a,b)=>(a===clientId?-1:b===clientId?1:0));ml.innerHTML="";list.forEach(c=>{const nm=(profiles[c]&&profiles[c].name)||(mem&&mem[c])||"알 수 없음";const r=personRow(c,nm);const st=document.createElement("span");st.className="ps";st.textContent=rd[c]?"들어옴":"안 들어옴";r.appendChild(st);ml.appendChild(r);});
+    el("chanMembersTitle").textContent=title;mw.style.display="block";});}
   const pl=el("chanPwLog");pl.style.display="none";pl.textContent="";
   if(name&&db)db.ref("chanLog/"+name).once("value").then(s=>{const v=s.val();if(chanEdit!==name)return;const d=v&&v.ts?new Date(v.ts):null;const when=d?(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"";
     pl.textContent=v?((v.act==="remove"?"🔓 ":"🔒 ")+(v.by||"알 수 없음")+"님이 "+when+"에 비밀번호를 "+(v.act==="remove"?"없앰":"설정함")):(locked?"🔒 비밀번호 설정한 사람: 기록 없음(기록 기능 이전에 설정됨)":"");pl.style.display=pl.textContent?"block":"none";});
@@ -1671,13 +1699,16 @@ el("chanSave").onclick=async()=>{
   const nm=el("chanName").value.trim();const pw=el("chanPwInput").value.trim();
   if(!nm){el("chanErr").textContent="채널 이름을 입력하세요.";return;}
   if(!chanEdit){
-    if(chans[nm]){el("chanErr").textContent="이미 있는 채널이에요.";return;}
-    db.ref("channels/"+nm).set(pw?{pw:hash(pw)}:1);if(pw){logPw(nm,"set");unlocked.add(nm);saveUnlocked();}
+    if(allChans[nm]){el("chanErr").textContent="이미 있는 채널이에요.";return;}
+    const inv={};el("chanInviteList").querySelectorAll("input:checked").forEach(c=>{inv[c.value]=c.dataset.n;});
+    const nv={};if(pw)nv.pw=hash(pw);if(Object.keys(inv).length){inv[clientId]=me;nv.members=inv;nv.by=me;}
+    db.ref("channels/"+nm).set(Object.keys(nv).length?nv:1);if(pw){logPw(nm,"set");unlocked.add(nm);saveUnlocked();}
     el("chanOv").classList.remove("show");openCh(nm);closeDrawer();return;
   }
   const old=chanEdit;
-  if(nm!==old&&chans[nm]){el("chanErr").textContent="그 이름의 채널이 이미 있어요.";return;}
-  const val=pw?{pw:hash(pw)}:(chanPw(old)?{pw:chanPw(old)}:1);
+  if(old===PUB_CH&&(nm!==old||pw)){el("chanErr").textContent="공용방은 이름·비밀번호를 바꿀 수 없어요.";return;}
+  if(nm!==old&&allChans[nm]){el("chanErr").textContent="그 이름의 채널이 이미 있어요.";return;}
+  const base=(allChans[old]&&typeof allChans[old]==="object")?Object.assign({},allChans[old]):{};if(pw)base.pw=hash(pw);const val=Object.keys(base).length?base:1;
   if(nm!==old){
     const snap=await db.ref("msg/"+old).once("value");const mt=(await db.ref("meta/"+old).once("value")).val();
     const thr=(await db.ref("thread/"+old).once("value")).val();const pn=(await db.ref("pinned/"+old).once("value")).val();
@@ -1692,9 +1723,10 @@ el("chanSave").onclick=async()=>{
     el("chanOv").classList.remove("show");
   }
 };
-el("chanRemovePw").onclick=()=>{if(!chanEdit)return;if(!confirm("이 채널을 공개로 바꿀까요? (비밀번호 없음)"))return;db.ref("channels/"+chanEdit).set(1);logPw(chanEdit,"remove");el("chanOv").classList.remove("show");};
+el("chanRemovePw").onclick=()=>{if(!chanEdit)return;if(!confirm("이 채널의 비밀번호를 없앨까요?"))return;if(chanMembersOf(chanEdit))db.ref("channels/"+chanEdit+"/pw").remove();else db.ref("channels/"+chanEdit).set(1);logPw(chanEdit,"remove");el("chanOv").classList.remove("show");};
 
 async function deleteChannel(name){
+  if(name===PUB_CH){alert("공용방은 삭제할 수 없어요.");return;}
   if(Object.keys(chans).length<=1){alert("마지막 채널은 삭제할 수 없어요.");return;}
   const pw=chanPw(name);
   if(pw){if(!unlocked.has(name)&&!isAdmin()){const inp=prompt('🔒 "'+name+'" 삭제하려면 비밀번호 입력');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}}else{if(!confirm('"'+name+'" 채널을 삭제할까요?'))return;}}
