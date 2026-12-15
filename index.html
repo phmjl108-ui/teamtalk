@@ -1338,7 +1338,7 @@ el("cropCancel").onclick=()=>el("cropOv").classList.remove("show");
 el("cropOk").onclick=()=>{const s=crop.base*crop.z,O=480,c=document.createElement("canvas");c.width=O;c.height=O;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,O,O);g.drawImage(crop.im,-crop.x/s,-crop.y/s,CB/s,CB/s,0,0,O,O);
   myImg=c.toDataURL("image/jpeg",0.85);const pv=el("pavPreview");pv.style.backgroundImage="url("+myImg+")";pv.textContent="";el("pCropBtn").style.display="";el("cropOv").classList.remove("show");};
 el("pCropBtn").onclick=()=>{if(myImg)cropOpen(myImg);};
-el("pSave").onclick=()=>{const nn=el("pName").value.trim();if(!nn){el("pErr").textContent="대화명을 입력하세요.";return;}const old=me;me=nn;clientId=nameKey(me);el("myName").textContent=me;refreshAdminBtn();applyBan();syncWatchers();try{localStorage.setItem(LS,JSON.stringify({nick:me,img:myImg}))}catch(e){}db.ref("profiles/"+clientId).update({name:me,img:myImg||null,status:(el("pStatus").value||"").trim()||null,bgImg:myBgImg||null});if(old!==nn)db.ref(msgPath(cur)).push({sys:true,t:old+"님이 이름을 "+nn+"(으)로 변경했습니다",ts:Date.now()});el("profileOv").classList.remove("show");};
+el("pSave").onclick=()=>{const nn=el("pName").value.trim();if(!nn){el("pErr").textContent="대화명을 입력하세요.";return;}const old=me;me=nn;clientId=nameKey(me);el("myName").textContent=me;refreshAdminBtn();applyBan();syncWatchers();try{localStorage.setItem(LS,JSON.stringify({nick:me,img:myImg}))}catch(e){}db.ref("profiles/"+clientId).update({name:me,img:myImg||null,status:(el("pStatus").value||"").trim()||null,bgImg:myBgImg||null});el("profileOv").classList.remove("show");};
 el("pClose").onclick=()=>el("profileOv").classList.remove("show");
 let myBgImg=null;
 el("pBgBtn").onclick=()=>el("pBgFile").click();
@@ -1507,7 +1507,7 @@ async function catchUpPurge(){
   try{
     const cut=new Date();cut.setHours(OPEN_H,0,0,0);const cutMs=cut.getTime();const ck=keyAt(cutMs+5*60000); // 키는 기기 시계 오차가 있어 여유를 두고, 실제 판정은 ts로
     const up={};
-    const sweep=async base=>{const s=await db.ref(base).orderByKey().endAt(ck).once("value");s.forEach(c=>{const m=c.val();if(m&&!m.sys&&(m.ts==null||m.ts<cutMs))up[base+"/"+c.key]=null;});};
+    const sweep=async base=>{const s=await db.ref(base).orderByKey().endAt(ck).once("value");s.forEach(c=>{const m=c.val();if(m&&(m.ts==null||m.ts<cutMs))up[base+"/"+c.key]=null;});};
     for(const ch of await shallowKeys("msg"))await sweep("msg/"+ch);
     for(const k of await shallowKeys("dm"))await sweep("dm/"+k+"/msg");
     for(const ch of await shallowKeys("thread"))for(const p of await shallowKeys("thread/"+ch))await sweep("thread/"+ch+"/"+p);

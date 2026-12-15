@@ -28,7 +28,7 @@ if (h >= 23 || h < 6) {
   const cut = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate(), 6) - 9 * 3600e3;
   console.log("늦은 실행 → 오늘 오전 6시 이전 대화만 정리");
   const up = {};
-  const sweep = async base => { const d = (await get(base)) || {}; for (const [k, m] of Object.entries(d)) if (m && typeof m === "object" && !m.sys && (m.ts == null || m.ts < cut)) up[`${base}/${k}`] = null; };
+  const sweep = async base => { const d = (await get(base)) || {}; for (const [k, m] of Object.entries(d)) if (m && typeof m === "object" && (m.ts == null || m.ts < cut)) up[`${base}/${k}`] = null; };
   for (const ch of await shallow("msg")) await sweep(`msg/${ch}`);
   for (const k of await shallow("dm")) await sweep(`dm/${k}/msg`);
   for (const ch of await shallow("thread")) for (const p of await shallow(`thread/${ch}`)) await sweep(`thread/${ch}/${p}`);
