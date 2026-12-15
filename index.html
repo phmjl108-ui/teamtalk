@@ -597,6 +597,7 @@ body.dropping .feed{outline:3px dashed var(--accent);outline-offset:-10px}
   <input type="text" id="chanName" placeholder="채널 이름">
   <input type="password" id="chanPwInput" placeholder="비밀번호 (비우면 공개)">
   <p id="chanHint">🔒 비밀번호를 넣으면 입장·삭제할 때 비번이 필요합니다.</p>
+  <p id="chanPwLog" style="display:none;font-size:13px;color:var(--muted);margin:-4px 0 8px"></p>
   <div class="err" id="chanErr"></div>
   <button id="chanSave">만들기</button>
   <button class="ghost" id="chanRemovePw" style="display:none">🔓 공개로 전환 (비밀번호 없애기)</button>
@@ -811,6 +812,7 @@ let clientId;
 try{clientId=localStorage.getItem(LS+"_cid")||(crypto.randomUUID?crypto.randomUUID():"c"+Math.random().toString(36).slice(2));localStorage.setItem(LS+"_cid",clientId);}catch(e){clientId="c"+Math.random().toString(36).slice(2);}
 let unlocked=new Set();try{unlocked=new Set(JSON.parse(localStorage.getItem(LS+"_unlocked")||"[]"))}catch(e){}
 function saveUnlocked(){try{localStorage.setItem(LS+"_unlocked",JSON.stringify([...unlocked]))}catch(e){}}
+function logPw(nm,act){if(db)db.ref("chanLog/"+nm).set({act:act,by:me,cid:clientId,ts:Date.now()});}
 function chanPw(name){const v=chans[name];return (v&&typeof v==="object"&&v.pw)?v.pw:null;}
 let lastCur=null, unreadN={}, seenKey={}, lastKeyOf={}, watchers={};
 try{unreadN=JSON.parse(localStorage.getItem(LS+"_unread")||"{}")}catch(e){}
@@ -1020,7 +1022,7 @@ function attachFeed(){
 }
 function openCh(name){
   const pw=chanPw(name);
-  if(pw && !unlocked.has(name)){const inp=prompt('🔒 "'+name+'" 채널 비밀번호');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}unlocked.add(name);saveUnlocked();}
+  if(pw && !unlocked.has(name) && !isAdmin()){const inp=prompt('🔒 "'+name+'" 채널 비밀번호');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}unlocked.add(name);saveUnlocked();}
   if(cur&&db&&cur!==name)db.ref("typing/"+cur+"/"+clientId).remove();
   cur=name;curPeer=null;try{localStorage.setItem(LS+"_cur",name)}catch(e){}
   el("chName").textContent="# "+name;el("chName").title="채널 설정";
@@ -1647,7 +1649,7 @@ function renderText(container,text){const re=/(https?:\/\/[^\s<>"']+|www\.[^\s<>
 
 // 채널 설정 모달 (만들기 / 이름변경 / 비밀번호)
 function openChanModal(name){
-  if(name){const pw=chanPw(name);if(pw&&!unlocked.has(name)){const inp=prompt('🔒 "'+name+'" 설정하려면 비밀번호 입력');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}unlocked.add(name);saveUnlocked();}}
+  if(name){const pw=chanPw(name);if(pw&&!unlocked.has(name)&&!isAdmin()){const inp=prompt('🔒 "'+name+'" 설정하려면 비밀번호 입력');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}unlocked.add(name);saveUnlocked();}}
   chanEdit=name||null;
   const locked=name?!!chanPw(name):false;
   el("chanTitle").textContent=name?"채널 설정":"새 채널";
@@ -1657,6 +1659,9 @@ function openChanModal(name){
   el("chanSave").textContent=name?"저장":"만들기";
   el("chanRemovePw").style.display=locked?"block":"none";
   el("chanErr").textContent="";
+  const pl=el("chanPwLog");pl.style.display="none";pl.textContent="";
+  if(name&&db)db.ref("chanLog/"+name).once("value").then(s=>{const v=s.val();if(chanEdit!==name)return;const d=v&&v.ts?new Date(v.ts):null;const when=d?(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"";
+    pl.textContent=v?((v.act==="remove"?"🔓 ":"🔒 ")+(v.by||"알 수 없음")+"님이 "+when+"에 비밀번호를 "+(v.act==="remove"?"없앰":"설정함")):(locked?"🔒 비밀번호 설정한 사람: 기록 없음(기록 기능 이전에 설정됨)":"");pl.style.display=pl.textContent?"block":"none";});
   el("chanOv").classList.add("show");
 }
 el("addch").onclick=()=>openChanModal(null);
@@ -1667,7 +1672,7 @@ el("chanSave").onclick=async()=>{
   if(!nm){el("chanErr").textContent="채널 이름을 입력하세요.";return;}
   if(!chanEdit){
     if(chans[nm]){el("chanErr").textContent="이미 있는 채널이에요.";return;}
-    db.ref("channels/"+nm).set(pw?{pw:hash(pw)}:1);if(pw){unlocked.add(nm);saveUnlocked();}
+    db.ref("channels/"+nm).set(pw?{pw:hash(pw)}:1);if(pw){logPw(nm,"set");unlocked.add(nm);saveUnlocked();}
     el("chanOv").classList.remove("show");openCh(nm);closeDrawer();return;
   }
   const old=chanEdit;
@@ -1676,23 +1681,23 @@ el("chanSave").onclick=async()=>{
   if(nm!==old){
     const snap=await db.ref("msg/"+old).once("value");const mt=(await db.ref("meta/"+old).once("value")).val();
     const thr=(await db.ref("thread/"+old).once("value")).val();const pn=(await db.ref("pinned/"+old).once("value")).val();
-    const up={};up["channels/"+nm]=val;up["channels/"+old]=null;up["msg/"+nm]=snap.val()||null;up["msg/"+old]=null;up["meta/"+nm]=mt||null;up["meta/"+old]=null;up["thread/"+nm]=thr||null;up["thread/"+old]=null;up["pinned/"+nm]=pn||null;up["pinned/"+old]=null;
-    await db.ref().update(up);
+    const up={};up["channels/"+nm]=val;up["channels/"+old]=null;up["msg/"+nm]=snap.val()||null;up["msg/"+old]=null;up["meta/"+nm]=mt||null;up["meta/"+old]=null;up["thread/"+nm]=thr||null;up["thread/"+old]=null;up["pinned/"+nm]=pn||null;up["pinned/"+old]=null;const lg=(await db.ref("chanLog/"+old).once("value")).val();up["chanLog/"+nm]=lg||null;up["chanLog/"+old]=null;
+    await db.ref().update(up);if(pw)logPw(nm,"set");
     if(unlocked.has(old)){unlocked.delete(old);}if(val&&val.pw){unlocked.add(nm);}saveUnlocked();
     unreadN[nm]=unreadN[old]||0;delete unreadN[old];if(seenKey[old]!==undefined){seenKey[nm]=seenKey[old];delete seenKey[old];}if(watchers[old]){watchers[old].ref.off();delete watchers[old];}saveUnread();
     db.ref("msg/"+nm).push({sys:true,t:'채널 이름이 "'+old+'"에서 "'+nm+'"(으)로 변경되었습니다',ts:Date.now()});
     el("chanOv").classList.remove("show");openCh(nm);
   }else{
-    db.ref("channels/"+nm).set(val);if(pw){unlocked.add(nm);saveUnlocked();}
+    db.ref("channels/"+nm).set(val);if(pw){logPw(nm,"set");unlocked.add(nm);saveUnlocked();}
     el("chanOv").classList.remove("show");
   }
 };
-el("chanRemovePw").onclick=()=>{if(!chanEdit)return;if(!confirm("이 채널을 공개로 바꿀까요? (비밀번호 없음)"))return;db.ref("channels/"+chanEdit).set(1);el("chanOv").classList.remove("show");};
+el("chanRemovePw").onclick=()=>{if(!chanEdit)return;if(!confirm("이 채널을 공개로 바꿀까요? (비밀번호 없음)"))return;db.ref("channels/"+chanEdit).set(1);logPw(chanEdit,"remove");el("chanOv").classList.remove("show");};
 
 async function deleteChannel(name){
   if(Object.keys(chans).length<=1){alert("마지막 채널은 삭제할 수 없어요.");return;}
   const pw=chanPw(name);
-  if(pw){if(!unlocked.has(name)){const inp=prompt('🔒 "'+name+'" 삭제하려면 비밀번호 입력');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}}else{if(!confirm('"'+name+'" 채널을 삭제할까요?'))return;}}
+  if(pw){if(!unlocked.has(name)&&!isAdmin()){const inp=prompt('🔒 "'+name+'" 삭제하려면 비밀번호 입력');if(inp===null)return;if(hash(inp)!==pw){alert("비밀번호가 틀렸습니다.");return;}}else{if(!confirm('"'+name+'" 채널을 삭제할까요?'))return;}}
   else{if(!confirm('"'+name+'" 채널을 삭제할까요? 메시지도 모두 사라집니다.'))return;}
   const up={};up["channels/"+name]=null;up["msg/"+name]=null;up["typing/"+name]=null;up["meta/"+name]=null;up["thread/"+name]=null;up["pinned/"+name]=null;
   await db.ref().update(up);unlocked.delete(name);saveUnlocked();delete unreadN[name];delete seenKey[name];if(watchers[name]){watchers[name].ref.off();delete watchers[name];}saveUnread();
