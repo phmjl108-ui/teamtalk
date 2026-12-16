@@ -1201,7 +1201,7 @@ function renderFeed(){
     if(!threadCounts[m.__key]){const rb=document.createElement("button");rb.innerHTML=svgIcon("reply");rb.title="댓글";rb.setAttribute("aria-label","댓글 달기");rb.onclick=()=>toggleThread(m.__key);acts.appendChild(rb);}
     row.appendChild(acts);
     // 버튼은 첫 말풍선(내용) 바로 위에. 화면 위쪽에 가리면 아래로
-    row.addEventListener("mouseenter",()=>{const an=col.querySelector(".quote,.bubrow,.bub,.photo,.filechip,.aud,.stk,.bgreq,.bigvid")||col;const h=acts.offsetHeight||30;let top=an.offsetTop-h-2;const fr=el("feed").getBoundingClientRect(),rr=row.getBoundingClientRect();if(rr.top+top<fr.top+2)top=an.offsetTop+an.offsetHeight+2;acts.style.top=top+"px";});
+    row.addEventListener("mouseenter",()=>{const an=col.querySelector(".quote,.bubrow,.bub,.photo,.filechip,.aud,.stk,.bgreq,.bigvid")||col;const h=acts.offsetHeight||30;let top=an.offsetTop-h-6;const fr=el("feed").getBoundingClientRect(),rr=row.getBoundingClientRect();if(rr.top+top<fr.top+2)top=an.offsetTop+an.offsetHeight+6;acts.style.top=top+"px";});
     }
     // 고정·수정·삭제는 마우스 오른쪽 클릭 메뉴(열람 중 관리자는 삭제만)
     if(!m.__deleted&&!m.__gone&&(!peek||isAdmin()))row.addEventListener("contextmenu",e=>openMsgCtx(e,m,mine));
