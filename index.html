@@ -316,7 +316,10 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
 .ch .star .icon{width:16px;height:16px}
 .ch .act .icon{width:16px;height:16px}
 /* 메시지 hover 액션 툴바(모아진 둥근 바) */
-.msgacts{display:inline-flex;align-items:center;gap:2px;align-self:center;background:var(--panel);border-radius:16px;padding:3px;box-shadow:0 1px 5px rgba(0,0,0,.16);opacity:0;transition:opacity .12s;flex-shrink:0}
+.msg{position:relative}
+.msgacts{position:absolute;top:-26px;left:37px;z-index:6;display:inline-flex;align-items:center;gap:2px;background:var(--panel);border-radius:16px;padding:3px;box-shadow:0 1px 5px rgba(0,0,0,.16);opacity:0;pointer-events:none;transition:opacity .12s}
+.msg.me .msgacts{left:auto;right:37px}
+.msg:hover .msgacts{pointer-events:auto}
 .msg:hover .msgacts{opacity:1}
 @media(hover:none){.msgacts{display:none}.msg .bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 .msgacts button{background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}
@@ -1197,6 +1200,8 @@ function renderFeed(){
     const qb=document.createElement("button");qb.innerHTML=svgIcon("quote");qb.title="답장";qb.setAttribute("aria-label","답장");qb.onclick=()=>startReply(m);acts.appendChild(qb);
     if(!threadCounts[m.__key]){const rb=document.createElement("button");rb.innerHTML=svgIcon("reply");rb.title="댓글";rb.setAttribute("aria-label","댓글 달기");rb.onclick=()=>toggleThread(m.__key);acts.appendChild(rb);}
     row.appendChild(acts);
+    // 버튼은 첫 말풍선(내용) 바로 위에. 화면 위쪽에 가리면 아래로
+    row.addEventListener("mouseenter",()=>{const an=col.querySelector(".quote,.bubrow,.bub,.photo,.filechip,.aud,.stk,.bgreq,.bigvid")||col;const h=acts.offsetHeight||30;let top=an.offsetTop-h-2;const fr=el("feed").getBoundingClientRect(),rr=row.getBoundingClientRect();if(rr.top+top<fr.top+2)top=an.offsetTop+an.offsetHeight+2;acts.style.top=top+"px";});
     }
     // 고정·수정·삭제는 마우스 오른쪽 클릭 메뉴(열람 중 관리자는 삭제만)
     if(!m.__deleted&&!m.__gone&&(!peek||isAdmin()))row.addEventListener("contextmenu",e=>openMsgCtx(e,m,mine));
