@@ -527,6 +527,7 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
 .archdate{width:100%;margin:0 0 10px;padding:10px 12px;border:0;border-radius:12px;background:var(--bg-2);color:var(--txt);font-size:15px}
 .msgctx{position:fixed;z-index:60;background:var(--panel);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;min-width:160px;display:flex;flex-direction:column}
 .msgctx .sheetdel,.msgctx .sheetdel .mi-ic{color:#FF3B30}
+.tn .ted{font-weight:400;margin-left:6px;opacity:.8}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Nanum+Pen+Script&display=swap">
 </head>
@@ -1260,10 +1261,11 @@ function renderThreadBox(key){
     if(p&&p.img){av.style.backgroundImage="url("+p.img+")";}else{av.textContent=init(m.u);av.style.backgroundColor=avatarColor(m.u);}
     av.onclick=()=>openPeer(m.cid,m.u);
     const cc=document.createElement("div");cc.className="tc";
-    const nn=document.createElement("div");nn.className="tn";nn.textContent=m.u;
+    const nn=document.createElement("div");nn.className="tn";nn.textContent=m.u;if(m.edited){const ed=document.createElement("span");ed.className="ted";ed.textContent="수정됨";if(isAdmin()&&m.orig)ed.title="원래 글: "+m.orig;nn.appendChild(ed);}
     const tt=document.createElement("div");tt.className="tt";renderText(tt,m.t||"");
     cc.appendChild(nn);cc.appendChild(tt);c.appendChild(av);c.appendChild(cc);
     const mine=m.cid?m.cid===clientId:(m.u===me);
+    if(mine&&m.t&&!peek){const eb=document.createElement("button");eb.className="tdel";eb.innerHTML=svgIcon("edit");eb.title="수정";eb.setAttribute("aria-label","답글 수정");eb.onclick=()=>openEditMsg(m,threadBase(cur)+"/"+key+"/"+m.__key);c.appendChild(eb);}
     if(mine){const d=document.createElement("button");d.className="tdel";d.innerHTML=svgIcon("trash");d.setAttribute("aria-label","답글 삭제");d.onclick=()=>{if(confirm("이 답글을 삭제할까요?"))db.ref(threadBase(cur)+"/"+key+"/"+m.__key).remove();};c.appendChild(d);}
     box.appendChild(c);
   });
@@ -1288,11 +1290,11 @@ function sendInlineReply(key,inp){
 }
 function canEditMsg(m,mine){return !!(mine&&m&&m.__key&&m.t&&!m.sys&&!m.gone&&!m.stk&&!m.bgReq);}
 let editTarget=null;
-function openEditMsg(m){editTarget={key:m.__key,ck:cur,t:m.t,orig:m.orig||m.t};el("editText").value=m.t;el("editErr").textContent="";el("editOv").classList.add("show");setTimeout(()=>{const t=el("editText");t.focus();t.setSelectionRange(t.value.length,t.value.length);},50);}
+function openEditMsg(m,path){editTarget={path:path||(msgPath(cur)+"/"+m.__key),t:m.t,orig:m.orig||m.t};el("editText").value=m.t;el("editErr").textContent="";el("editOv").classList.add("show");setTimeout(()=>{const t=el("editText");t.focus();t.setSelectionRange(t.value.length,t.value.length);},50);}
 el("editClose").onclick=()=>{el("editOv").classList.remove("show");editTarget=null;};
 el("editSave").onclick=async()=>{const e=editTarget;if(!e||!db)return;const nv=el("editText").value.trim();if(!nv){el("editErr").textContent="내용을 입력하세요. 지우려면 삭제를 쓰세요.";return;}
   if(nv===e.t){el("editOv").classList.remove("show");editTarget=null;return;}
-  try{await db.ref(msgPath(e.ck)+"/"+e.key).update({t:nv,edited:Date.now(),orig:e.orig});el("editOv").classList.remove("show");editTarget=null;}catch(err){el("editErr").textContent="수정하지 못했어요: "+err.message;}};
+  try{await db.ref(e.path).update({t:nv,edited:Date.now(),orig:e.orig});el("editOv").classList.remove("show");editTarget=null;}catch(err){el("editErr").textContent="수정하지 못했어요: "+err.message;}};
 el("editText").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();el("editSave").onclick();}else if(ev.key==="Escape")el("editClose").onclick();});
 let lastTouchTs=0;document.addEventListener("touchstart",()=>{lastTouchTs=Date.now();},{passive:true,capture:true});
 function closeMsgCtx(){const c=el("msgCtx");if(c)c.remove();}
@@ -1573,9 +1575,9 @@ document.querySelectorAll(".gp").forEach(t=>t.onclick=()=>{const p=t.getAttribut
 function maybeOnboard(){try{if(!localStorage.getItem(LS+"_onboard")){guideAuto=true;el("guideSkip").checked=true;el("guideSkipRow").style.display="flex";setTimeout(()=>el("guideOv").classList.add("show"),500);}}catch(e){}}
 
 // 기능 업데이트 공지 (버전 올릴 때마다 모든 사용자에게 1회) — 관리자 전용 기능은 목록에 넣지 않음
-const NEWS_VER=11;
+const NEWS_VER=12;
 const NEWS_TITLE="✨ 업데이트 안내", NEWS_SUB="소곤이 새 서버로 옮겨졌어요";
-const NEWS=["🔐  계정 로그인 — 이름(실명)과 비밀번호로 들어와요. 처음 비밀번호는 0000","🔑  비밀번호 바꾸기 — 내 프로필 → 비밀번호 변경","🌙  시간 제한 없음 — 이제 밤에도 대화할 수 있어요(밤 11시 정리는 그대로)","📎  큰 파일도 첨부 — 1GB까지","🚪  로그아웃 — 더보기(⋯) → 로그아웃","✏️  보낸 메시지 수정 — PC는 메시지에 마우스 오른쪽 클릭, 폰은 꾹 누르기"];
+const NEWS=["🔐  계정 로그인 — 이름(실명)과 비밀번호로 들어와요. 처음 비밀번호는 0000","🔑  비밀번호 바꾸기 — 내 프로필 → 비밀번호 변경","🌙  시간 제한 없음 — 이제 밤에도 대화할 수 있어요(밤 11시 정리는 그대로)","📎  큰 파일도 첨부 — 1GB까지","🚪  로그아웃 — 더보기(⋯) → 로그아웃","✏️  보낸 메시지 수정 — PC는 메시지에 마우스 오른쪽 클릭, 폰은 꾹 누르기","💬  댓글 수정 — 내 댓글의 연필 버튼"];
 function showNews(){try{const seen=+(localStorage.getItem(LS+"_news")||0);if(seen>=NEWS_VER)return;try{el("newsOv").querySelector("h3").textContent=NEWS_TITLE;el("newsOv").querySelector("p").textContent=NEWS_SUB;}catch(e){}const ul=el("newsList");ul.innerHTML="";NEWS.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);});setTimeout(()=>el("newsOv").classList.add("show"),450);}catch(e){}}
 el("newsClose").onclick=()=>el("newsOv").classList.remove("show");
 el("newsDontShow").onclick=()=>{try{localStorage.setItem(LS+"_news",String(NEWS_VER));}catch(e){}el("newsOv").classList.remove("show");};
