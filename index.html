@@ -522,6 +522,8 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
 .peerbg{margin:-22px -22px 10px;height:120px;border-radius:18px 18px 0 0;background:var(--bg-2) center/cover}
 .peerstatus{color:var(--muted);font-size:14px;margin:-4px 0 12px;white-space:pre-wrap}
 .archdate{width:100%;margin:0 0 10px;padding:10px 12px;border:0;border-radius:12px;background:var(--bg-2);color:var(--txt);font-size:15px}
+.msgctx{position:fixed;z-index:60;background:var(--panel);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;min-width:160px;display:flex;flex-direction:column}
+.msgctx .sheetdel,.msgctx .sheetdel .mi-ic{color:#FF3B30}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Nanum+Pen+Script&display=swap">
 </head>
@@ -1194,17 +1196,10 @@ function renderFeed(){
     const xb=document.createElement("button");xb.textContent="🙂";xb.style.fontSize="16px";xb.title="공감";xb.setAttribute("aria-label","공감 남기기");xb.onclick=e=>{e.stopPropagation();openRxPick(xb,m);};acts.appendChild(xb);
     const qb=document.createElement("button");qb.innerHTML=svgIcon("quote");qb.title="답장";qb.setAttribute("aria-label","답장");qb.onclick=()=>startReply(m);acts.appendChild(qb);
     if(!threadCounts[m.__key]){const rb=document.createElement("button");rb.innerHTML=svgIcon("reply");rb.title="댓글";rb.setAttribute("aria-label","댓글 달기");rb.onclick=()=>toggleThread(m.__key);acts.appendChild(rb);}
-    const pb=document.createElement("button");pb.innerHTML=svgIcon("pin");pb.title="고정";pb.setAttribute("aria-label","메시지 고정");pb.onclick=()=>pinMsg(m);acts.appendChild(pb);
-    if(canEditMsg(m,mine)){const eb=document.createElement("button");eb.innerHTML=svgIcon("edit");eb.title="수정";eb.setAttribute("aria-label","메시지 수정");eb.onclick=()=>openEditMsg(m);acts.appendChild(eb);}
-    if(mine||isAdmin()){const db2=document.createElement("button");db2.innerHTML=svgIcon("trash");db2.title=mine?"삭제":"삭제(관리자)";db2.setAttribute("aria-label","메시지 삭제");db2.onclick=()=>deleteMsg(m.__key);acts.appendChild(db2);}
     row.appendChild(acts);
     }
-    else if(!m.__deleted&&!m.__gone&&peek&&isAdmin()){
-    // 열람 중(1:1 몰래보기)에도 관리자는 삭제만 가능
-    const acts=document.createElement("div");acts.className="msgacts";
-    const db2=document.createElement("button");db2.innerHTML=svgIcon("trash");db2.title="삭제(관리자)";db2.setAttribute("aria-label","메시지 삭제");db2.onclick=()=>deleteMsg(m.__key);acts.appendChild(db2);
-    row.appendChild(acts);
-    }
+    // 고정·수정·삭제는 마우스 오른쪽 클릭 메뉴(열람 중 관리자는 삭제만)
+    if(!m.__deleted&&!m.__gone&&(!peek||isAdmin()))row.addEventListener("contextmenu",e=>openMsgCtx(e,m,mine));
     if(!m.__deleted&&!m.__gone&&(!peek||isAdmin()))attachLongPress(row,m);
     feed.appendChild(row);
     if((threadAll[m.__key]&&threadAll[m.__key].length)||openThreads.has(m.__key))feed.appendChild(renderThreadBox(m.__key));
@@ -1294,6 +1289,24 @@ el("editSave").onclick=async()=>{const e=editTarget;if(!e||!db)return;const nv=e
   if(nv===e.t){el("editOv").classList.remove("show");editTarget=null;return;}
   try{await db.ref(msgPath(e.ck)+"/"+e.key).update({t:nv,edited:Date.now(),orig:e.orig});el("editOv").classList.remove("show");editTarget=null;}catch(err){el("editErr").textContent="수정하지 못했어요: "+err.message;}};
 el("editText").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();el("editSave").onclick();}else if(ev.key==="Escape")el("editClose").onclick();});
+let lastTouchTs=0;document.addEventListener("touchstart",()=>{lastTouchTs=Date.now();},{passive:true,capture:true});
+function closeMsgCtx(){const c=el("msgCtx");if(c)c.remove();}
+function openMsgCtx(e,m,mine){
+  const items=[];
+  if(!peek)items.push(["고정","pin","",()=>pinMsg(m)]);
+  if(!peek&&canEditMsg(m,mine))items.push(["수정","edit","",()=>openEditMsg(m)]);
+  if(mine||isAdmin())items.push([mine?"삭제":"삭제(관리자)","trash","sheetdel",()=>deleteMsg(m.__key)]);
+  if(!items.length)return;
+  if(e.pointerType==="touch"||Date.now()-lastTouchTs<900){e.preventDefault();return;} // 폰은 꾹 누르기 메뉴가 따로 뜸
+  e.preventDefault();closeMsgCtx();
+  const mn=document.createElement("div");mn.id="msgCtx";mn.className="msgctx";mn.setAttribute("role","menu");
+  items.forEach(([lb,ic,cls,fn])=>{const b=document.createElement("button");b.type="button";b.className="mitem"+(cls?" "+cls:"");b.setAttribute("role","menuitem");b.innerHTML='<span class="mi-ic">'+svgIcon(ic)+'</span><span class="mi-lb">'+lb+'</span>';b.onclick=ev=>{ev.stopPropagation();closeMsgCtx();fn();};mn.appendChild(b);});
+  document.body.appendChild(mn);
+  const w=mn.offsetWidth,h=mn.offsetHeight;mn.style.left=Math.max(8,Math.min(e.clientX,innerWidth-w-8))+"px";mn.style.top=Math.max(8,Math.min(e.clientY,innerHeight-h-8))+"px";
+  setTimeout(()=>{document.addEventListener("click",closeMsgCtx,{once:true});},0);}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMsgCtx();});
+window.addEventListener("blur",closeMsgCtx);
+el("feed").addEventListener("scroll",closeMsgCtx,{passive:true});
 async function deleteMsg(key){if(!key||!db)return;if(!confirm("이 메시지를 삭제할까요?"))return;
   try{const snap=await db.ref(msgPath(cur)+"/"+key).once("value");const m=snap.val();if(m&&!m.sys)await db.ref("deleted").push(Object.assign({},m,{conv:isDM(cur)?"DM(1:1)":("# "+cur),ck:cur,mkey:key,delBy:me,delTs:Date.now()}));}catch(e){}
   // 카톡처럼 자리에 '삭제된 메시지입니다' 흔적을 남김(내용·첨부는 지움)
@@ -1557,7 +1570,7 @@ function maybeOnboard(){try{if(!localStorage.getItem(LS+"_onboard")){guideAuto=t
 // 기능 업데이트 공지 (버전 올릴 때마다 모든 사용자에게 1회) — 관리자 전용 기능은 목록에 넣지 않음
 const NEWS_VER=11;
 const NEWS_TITLE="✨ 업데이트 안내", NEWS_SUB="소곤이 새 서버로 옮겨졌어요";
-const NEWS=["🔐  계정 로그인 — 이름(실명)과 비밀번호로 들어와요. 처음 비밀번호는 0000","🔑  비밀번호 바꾸기 — 내 프로필 → 비밀번호 변경","🌙  시간 제한 없음 — 이제 밤에도 대화할 수 있어요(밤 11시 정리는 그대로)","📎  큰 파일도 첨부 — 1GB까지","🚪  로그아웃 — 더보기(⋯) → 로그아웃","✏️  보낸 메시지 수정 — 내 메시지에서 수정(폰은 꾹 누르기)"];
+const NEWS=["🔐  계정 로그인 — 이름(실명)과 비밀번호로 들어와요. 처음 비밀번호는 0000","🔑  비밀번호 바꾸기 — 내 프로필 → 비밀번호 변경","🌙  시간 제한 없음 — 이제 밤에도 대화할 수 있어요(밤 11시 정리는 그대로)","📎  큰 파일도 첨부 — 1GB까지","🚪  로그아웃 — 더보기(⋯) → 로그아웃","✏️  보낸 메시지 수정 — PC는 메시지에 마우스 오른쪽 클릭, 폰은 꾹 누르기"];
 function showNews(){try{const seen=+(localStorage.getItem(LS+"_news")||0);if(seen>=NEWS_VER)return;try{el("newsOv").querySelector("h3").textContent=NEWS_TITLE;el("newsOv").querySelector("p").textContent=NEWS_SUB;}catch(e){}const ul=el("newsList");ul.innerHTML="";NEWS.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);});setTimeout(()=>el("newsOv").classList.add("show"),450);}catch(e){}}
 el("newsClose").onclick=()=>el("newsOv").classList.remove("show");
 el("newsDontShow").onclick=()=>{try{localStorage.setItem(LS+"_news",String(NEWS_VER));}catch(e){}el("newsOv").classList.remove("show");};
