@@ -1,5 +1,5 @@
 // 팀톡 서비스워커 — 설치/오프라인 셸 캐시 (네트워크 우선)
-const CACHE = "teamtalk-v53";
+const CACHE = "sogon-v101";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -27,6 +27,8 @@ self.addEventListener("fetch", e => {
     return;
   }
   // 같은 출처 정적 파일만 캐시. Firebase/gstatic/cdnjs 등 외부는 손대지 않음(실시간 통신 보호)
+  // 로그인·실시간 연결·첨부 파일은 캐시하지 않음(용량·개인정보)
+  if (url.origin === location.origin && /^\/(api|ws|f)\//.test(url.pathname)) return;
   if (url.origin === location.origin) {
     e.respondWith(
       fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r; })
