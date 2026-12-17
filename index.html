@@ -1938,11 +1938,19 @@ loadNset();
 updNotifBtn();
 try{const t=localStorage.getItem(LS+"_t");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}
 updThemeIcon();
+// 시작: 접속 기록(로그인 상태·저장된 대화명)이 있으면 서버에 연결될 때까지 다시 시도하고 로그인 창은 띄우지 않음.
+// 로그인 창은 기록이 없거나 서버가 '로그인 필요'라고 답할 때만.
 (async()=>{let saved=null;try{saved=JSON.parse(localStorage.getItem(LS));}catch(e){}
-  let a=null;try{a=await api("/api/me");}catch(e){}
-  if(!a&&saved&&saved.nick){try{a=await api("/api/match",{nick:saved.nick});}catch(e){}}
-  if(a){if(saved&&saved.nick===a.nick)myImg=saved.img||null;enterApp(a,!saved);return;}
-  el("setup").classList.add("show");setTimeout(()=>el("nick").focus(),50);})();
+  const known=!!(SOGON.token()||(saved&&saved.nick));
+  for(let n=0;;n++){
+    let a=null,net=false;
+    try{a=await api("/api/me");}catch(e){if(!e.status)net=true;}
+    if(!a&&!net&&saved&&saved.nick){try{a=await api("/api/match",{nick:saved.nick});}catch(e){if(!e.status)net=true;}}
+    if(a){upBar("");if(saved&&saved.nick===a.nick)myImg=saved.img||null;enterApp(a,!saved);return;}
+    if(!net||!known)break;
+    upBar("서버에 연결하는 중… 잠시만 기다려 주세요");await new Promise(r=>setTimeout(r,Math.min(10000,2000+n*1000)));
+  }
+  upBar("");el("setup").classList.add("show");setTimeout(()=>el("nick").focus(),50);})();
 // 모바일: 키보드가 올라오면 앱 높이를 줄여 입력창이 키보드 위에 보이게
 if(window.visualViewport){
   const vv=window.visualViewport;
