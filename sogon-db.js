@@ -9,8 +9,8 @@
   window.SOGON=S;
   // 서버가 주는 첨부 주소(/f/…)를 서버 절대 주소로
   function fix(v){if(!SERVER)return v;if(typeof v==="string")return v.indexOf("/f/")===0?SERVER+v:v;if(Array.isArray(v))return v.map(fix);if(v&&typeof v==="object"){const o={};for(const k in v)o[k]=fix(v[k]);return o;}return v;}
-  const PC="-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";let lastT=0,lastR=[];
-  function pushId(){let now=Date.now();const dup=now===lastT;lastT=now;const tc=[];for(let i=7;i>=0;i--){tc[i]=PC.charAt(now%64);now=Math.floor(now/64);}let id=tc.join("");
+  const PC="-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";let lastT=0,lastR=[],offset=0; // offset: 서버 시각 - 이 기기 시각
+  function pushId(){let now=Date.now()+offset;const dup=now===lastT;lastT=now;const tc=[];for(let i=7;i>=0;i--){tc[i]=PC.charAt(now%64);now=Math.floor(now/64);}let id=tc.join("");
     if(!dup){for(let i=0;i<12;i++)lastR[i]=Math.floor(Math.random()*64);}else{let i;for(i=11;i>=0&&lastR[i]===63;i--)lastR[i]=0;if(i>=0)lastR[i]++;}
     for(let i=0;i<12;i++)id+=PC.charAt(lastR[i]);return id;}
   const INT=/^-?(0|[1-9]\d{0,9})$/;
@@ -33,6 +33,7 @@
       pend.forEach(x=>raw(x.msg));
       listeners.forEach(f=>{try{f(true);}catch(e){}});};
     ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+      if(m.t==="hello"){offset=m.now-Date.now();return;}
       if(m.t==="v"){const s=subsById.get(m.id);if(s)s.cb(new Snap(s.key,fix(m.v)));}
       else if(m.t==="r"){const x=pend.get(m.r);if(!x)return;pend.delete(m.r);if("v" in m)m.v=fix(m.v);if(m.err)x.no(new Error(m.err));else x.ok(m);}};
     ws.onclose=ev=>{const was=open;open=false;listeners.forEach(f=>{try{f(false);}catch(e){}});
