@@ -1590,9 +1590,9 @@ document.querySelectorAll(".gp").forEach(t=>t.onclick=()=>{const p=t.getAttribut
 function maybeOnboard(){try{if(!localStorage.getItem(LS+"_onboard")){guideAuto=true;el("guideSkip").checked=true;el("guideSkipRow").style.display="flex";setTimeout(()=>el("guideOv").classList.add("show"),500);}}catch(e){}}
 
 // 기능 업데이트 공지 (버전 올릴 때마다 모든 사용자에게 1회) — 관리자 전용 기능은 목록에 넣지 않음
-const NEWS_VER=12;
-const NEWS_TITLE="✨ 업데이트 안내", NEWS_SUB="소곤이 새 서버로 옮겨졌어요";
-const NEWS=["🔐  계정 로그인 — 이름(실명)과 비밀번호로 들어와요. 처음 비밀번호는 0000","🔑  비밀번호 바꾸기 — 내 프로필 → 비밀번호 변경","🌙  시간 제한 없음 — 이제 밤에도 대화할 수 있어요(밤 11시 정리는 그대로)","📎  큰 파일도 첨부 — 1GB까지","🚪  로그아웃 — 더보기(⋯) → 로그아웃","✏️  보낸 메시지 수정 — PC는 메시지에 마우스 오른쪽 클릭, 폰은 꾹 누르기","💬  댓글 수정 — 내 댓글의 연필 버튼"];
+const NEWS_VER=13;
+const NEWS_TITLE="✨ 업데이트 안내", NEWS_SUB="이번에 이렇게 바뀌었어요";
+const NEWS=["🖱  메시지 메뉴 — PC는 메시지에 마우스 오른쪽 클릭, 폰은 꾹 누르기: 답장·댓글·고정·복사·수정·삭제","📋  복사 — 메시지 글을 바로 복사","💬  답장·공감 — PC에서 메시지에 마우스를 올리면 시간 자리에 버튼이 나와요","🕐  메시지 순서 — 기기 시계가 달라도 보낸 순서대로 정확히","🔄  자동 새로고침 — 새 버전이 나오거나 밤 11시 정리가 끝나면 알아서 새로고침(글 쓰는 중엔 기다려요)","🪟  창 하나만 — 소곤이 두 번 켜지지 않아요"];
 function showNews(){try{const seen=+(localStorage.getItem(LS+"_news")||0);if(seen>=NEWS_VER)return;try{el("newsOv").querySelector("h3").textContent=NEWS_TITLE;el("newsOv").querySelector("p").textContent=NEWS_SUB;}catch(e){}const ul=el("newsList");ul.innerHTML="";NEWS.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);});setTimeout(()=>el("newsOv").classList.add("show"),450);}catch(e){}}
 el("newsClose").onclick=()=>el("newsOv").classList.remove("show");
 el("newsDontShow").onclick=()=>{try{localStorage.setItem(LS+"_news",String(NEWS_VER));}catch(e){}el("newsOv").classList.remove("show");};
