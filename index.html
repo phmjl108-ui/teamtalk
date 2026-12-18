@@ -317,14 +317,14 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
 .ch .act .icon{width:16px;height:16px}
 /* 메시지 hover 액션 툴바(모아진 둥근 바) */
 .msg{position:relative}
-.msgacts{position:absolute;top:-26px;left:37px;z-index:6;display:inline-flex;align-items:center;gap:2px;background:var(--panel);border-radius:16px;padding:3px;box-shadow:0 1px 5px rgba(0,0,0,.16);opacity:0;pointer-events:none;transition:opacity .12s}
-.msg.me .msgacts{left:auto;right:37px}
-.msg:hover .msgacts{pointer-events:auto}
-.msg:hover .msgacts{opacity:1}
+.msgacts{display:inline-flex;align-items:center;gap:0;align-self:flex-end;flex-shrink:0;margin-bottom:2px;background:rgba(0,0,0,.07);border-radius:7px;padding:1px;opacity:0;pointer-events:none;transition:opacity .1s}
+.msg:hover .msgacts{opacity:1;pointer-events:auto}
 @media(hover:none){.msgacts{display:none}.msg .bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
-.msgacts button{background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}
-.msgacts button:hover{background:var(--hover);color:var(--accent)}
-.msgacts button .icon{width:18px;height:18px}
+.msgacts button{background:none;border:0;color:rgba(0,0,0,.55);cursor:pointer;padding:3px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+.msgacts button:hover{background:rgba(0,0,0,.08);color:rgba(0,0,0,.8)}
+.msgacts button .icon{width:16px;height:16px}
+:root[data-theme="dark"] .msgacts{background:rgba(255,255,255,.12)}:root[data-theme="dark"] .msgacts button{color:rgba(255,255,255,.7)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .msgacts{background:rgba(255,255,255,.12)}:root:not([data-theme="light"]) .msgacts button{color:rgba(255,255,255,.7)}}
 .msgsheetov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center}
 .msgsheetov.show{display:flex}
 .msgsheet{width:100%;max-width:480px;margin:10px;background:var(--panel);border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.28);animation:sheetin .18s ease}
@@ -525,8 +525,10 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
 .peerbg{margin:-22px -22px 10px;height:120px;border-radius:18px 18px 0 0;background:var(--bg-2) center/cover}
 .peerstatus{color:var(--muted);font-size:14px;margin:-4px 0 12px;white-space:pre-wrap}
 .archdate{width:100%;margin:0 0 10px;padding:10px 12px;border:0;border-radius:12px;background:var(--bg-2);color:var(--txt);font-size:15px}
-.msgctx{position:fixed;z-index:60;background:var(--panel);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;min-width:160px;display:flex;flex-direction:column}
-.msgctx .sheetdel,.msgctx .sheetdel .mi-ic{color:#FF3B30}
+.msgctx{position:fixed;z-index:60;background:var(--panel);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:5px 0;min-width:168px;display:flex;flex-direction:column}
+.ctxitem{background:none;border:0;text-align:left;color:var(--txt);font-size:14px;padding:8px 18px;cursor:pointer;font-family:inherit}
+.ctxitem:hover{background:var(--hover)}
+.ctxsep{height:1px;background:var(--line);margin:5px 0}
 .tn .ted{font-weight:400;margin-left:6px;opacity:.8}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Nanum+Pen+Script&display=swap">
@@ -863,6 +865,7 @@ const SVG={
  archive:'<path d="M3.5 4h17a1 1 0 011 1v3a1 1 0 01-1 1h-17a1 1 0 01-1-1V5a1 1 0 011-1zM4.3 10.4h15.4V19a2 2 0 01-2 2H6.3a2 2 0 01-2-2v-8.6zm5.2 2.4a1 1 0 000 2h5a1 1 0 000-2h-5z"/>',
  logout:'<path d="M5 3h8a2 2 0 012 2v3h-2V5H5v14h8v-3h2v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M16.6 7.4L21.2 12l-4.6 4.6-1.4-1.4 2.2-2.2H9v-2h8.4l-2.2-2.2z"/>',
  edit:'<path d="M4 17.3V20h2.7l8-8-2.7-2.7-8 8zM18.7 8a.9.9 0 000-1.3l-1.4-1.4a.9.9 0 00-1.3 0l-1.3 1.3 2.7 2.7L18.7 8z"/>',
+ emoadd:'<path d="M10.5 3a7.5 7.5 0 107.46 8.25h-2.02A5.5 5.5 0 1110.5 5V3zM8 8.6a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2zm5 0a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2zm-5.6 3.9a3.3 3.3 0 006.2 0H7.4z"/><path d="M18 2h1.8v2.6h2.6v1.8h-2.6V9H18V6.4h-2.6V4.6H18z"/>',
  dots:'<circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>'
 };
 function svgIcon(name){return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+(SVG[name]||"")+'</svg>';}
@@ -1200,12 +1203,9 @@ function renderFeed(){
     row.appendChild(av);row.appendChild(col);
     if(!m.__deleted&&!m.__gone&&!peek){
     const acts=document.createElement("div");acts.className="msgacts";
-    const xb=document.createElement("button");xb.textContent="🙂";xb.style.fontSize="16px";xb.title="공감";xb.setAttribute("aria-label","공감 남기기");xb.onclick=e=>{e.stopPropagation();openRxPick(xb,m);};acts.appendChild(xb);
-    const qb=document.createElement("button");qb.innerHTML=svgIcon("quote");qb.title="답장";qb.setAttribute("aria-label","답장");qb.onclick=()=>startReply(m);acts.appendChild(qb);
-    if(!threadCounts[m.__key]){const rb=document.createElement("button");rb.innerHTML=svgIcon("reply");rb.title="댓글";rb.setAttribute("aria-label","댓글 달기");rb.onclick=()=>toggleThread(m.__key);acts.appendChild(rb);}
+    const qb=document.createElement("button");qb.innerHTML=svgIcon("corner");qb.title="답장";qb.setAttribute("aria-label","답장");qb.onclick=()=>startReply(m);acts.appendChild(qb);
+    const xb=document.createElement("button");xb.innerHTML=svgIcon("emoadd");xb.title="공감";xb.setAttribute("aria-label","공감 남기기");xb.onclick=e=>{e.stopPropagation();openRxPick(xb,m);};acts.appendChild(xb);
     row.appendChild(acts);
-    // 버튼은 첫 말풍선(내용) 바로 위에. 화면 위쪽에 가리면 아래로
-    row.addEventListener("mouseenter",()=>{const an=col.querySelector(".quote,.bubrow,.bub,.photo,.filechip,.aud,.stk,.bgreq,.bigvid")||col;const h=acts.offsetHeight||30;let top=an.offsetTop-h-6;const fr=el("feed").getBoundingClientRect(),rr=row.getBoundingClientRect();if(rr.top+top<fr.top+2)top=an.offsetTop+an.offsetHeight+6;acts.style.top=top+"px";});
     }
     // 고정·수정·삭제는 마우스 오른쪽 클릭 메뉴(열람 중 관리자는 삭제만)
     if(!m.__deleted&&!m.__gone&&(!peek||isAdmin()))row.addEventListener("contextmenu",e=>openMsgCtx(e,m,mine));
@@ -1302,15 +1302,18 @@ el("editText").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey
 let lastTouchTs=0;document.addEventListener("touchstart",()=>{lastTouchTs=Date.now();},{passive:true,capture:true});
 function closeMsgCtx(){const c=el("msgCtx");if(c)c.remove();}
 function openMsgCtx(e,m,mine){
-  const items=[];
-  if(!peek)items.push(["고정","pin","",()=>pinMsg(m)]);
-  if(!peek&&canEditMsg(m,mine))items.push(["수정","edit","",()=>openEditMsg(m)]);
-  if(mine||isAdmin())items.push([mine?"삭제":"삭제(관리자)","trash","sheetdel",()=>deleteMsg(m.__key)]);
-  if(!items.length)return;
+  const groups=[];const anchor=e.target.closest&&e.target.closest(".bub,.photo,.filechip,.stk")||e.currentTarget;
+  if(!peek)groups.push([["답장",()=>startReply(m)],["공감",()=>openRxPick(anchor,m)]]);
+  if(!peek)groups.push([threadCounts[m.__key]?null:["댓글",()=>toggleThread(m.__key)],["고정",()=>pinMsg(m)]].filter(Boolean));
+  const g3=[];if(m.t&&!m.stk&&!m.bgReq)g3.push(["복사",()=>{try{navigator.clipboard.writeText(m.t);toast("복사","메시지를 복사했어요.",cur);}catch(x){}}]);
+  if(!peek&&canEditMsg(m,mine))g3.push(["수정",()=>openEditMsg(m)]);
+  if(mine||isAdmin())g3.push([mine?"삭제":"삭제(관리자)",()=>deleteMsg(m.__key)]);
+  if(g3.length)groups.push(g3);
+  const gs=groups.filter(g=>g.length);if(!gs.length)return;
   if(e.pointerType==="touch"||Date.now()-lastTouchTs<900){e.preventDefault();return;} // 폰은 꾹 누르기 메뉴가 따로 뜸
   e.preventDefault();closeMsgCtx();
   const mn=document.createElement("div");mn.id="msgCtx";mn.className="msgctx";mn.setAttribute("role","menu");
-  items.forEach(([lb,ic,cls,fn])=>{const b=document.createElement("button");b.type="button";b.className="mitem"+(cls?" "+cls:"");b.setAttribute("role","menuitem");b.innerHTML='<span class="mi-ic">'+svgIcon(ic)+'</span><span class="mi-lb">'+lb+'</span>';b.onclick=ev=>{ev.stopPropagation();closeMsgCtx();fn();};mn.appendChild(b);});
+  gs.forEach((g,gi)=>{if(gi){const hr=document.createElement("div");hr.className="ctxsep";mn.appendChild(hr);}g.forEach(([lb,fn])=>{const b=document.createElement("button");b.type="button";b.className="ctxitem";b.setAttribute("role","menuitem");b.textContent=lb;b.onclick=ev=>{ev.stopPropagation();closeMsgCtx();fn();};mn.appendChild(b);});});
   document.body.appendChild(mn);
   const w=mn.offsetWidth,h=mn.offsetHeight;mn.style.left=Math.max(8,Math.min(e.clientX,innerWidth-w-8))+"px";mn.style.top=Math.max(8,Math.min(e.clientY,innerHeight-h-8))+"px";
   setTimeout(()=>{document.addEventListener("click",closeMsgCtx,{once:true});},0);}
@@ -2156,7 +2159,8 @@ function safeReload(){reloadWant=true;tryReload();}
 function tryReload(){if(!reloadWant||reloadDone)return;if(busyNow()){setTimeout(tryReload,3000);return;}reloadDone=true;location.reload();}
 window.addEventListener("sogon-purged",()=>safeReload());
 if("serviceWorker"in navigator){
-  navigator.serviceWorker.addEventListener("controllerchange",()=>safeReload());
+  const hadSW=!!navigator.serviceWorker.controller; // 처음 설치될 때는 새 버전이 아니므로 새로고침 안 함
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadSW)safeReload();});
   navigator.serviceWorker.register("sw.js").then(reg=>{
     reg.update();
     setInterval(()=>reg.update(),60000);
