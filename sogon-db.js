@@ -34,6 +34,7 @@
       listeners.forEach(f=>{try{f(true);}catch(e){}});};
     ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
       if(m.t==="hello"){offset=m.now-Date.now();return;}
+      if(m.t==="purged"){window.dispatchEvent(new Event("sogon-purged"));return;}
       if(m.t==="v"){const s=subsById.get(m.id);if(s)s.cb(new Snap(s.key,fix(m.v)));}
       else if(m.t==="r"){const x=pend.get(m.r);if(!x)return;pend.delete(m.r);if("v" in m)m.v=fix(m.v);if(m.err)x.no(new Error(m.err));else x.ok(m);}};
     ws.onclose=ev=>{const was=open;open=false;listeners.forEach(f=>{try{f(false);}catch(e){}});

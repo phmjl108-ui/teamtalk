@@ -2141,9 +2141,14 @@ el("dChBgClear").onclick=()=>{if(!isAdmin()||isDM(cur)||!db)return;db.ref("chanD
 try{setMitemIcon("decoBtn","palette");}catch(e){}
 applyDeco();
 // 서비스워커: 새 버전 자동 감지 → 자동 새로고침(구버전 고착 방지)
+// 자동 새로고침(새 버전 배포·밤 11시 정리 후). 글을 쓰는 중이거나 창이 열려 있으면 끝날 때까지 기다림
+let reloadWant=false,reloadDone=false;
+function busyNow(){const i=el("input");if(i&&i.value.trim())return true;if(pend&&pend.length)return true;if(document.querySelector(".ov.show"))return true;const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.value&&a.value.trim())return true;return false;}
+function safeReload(){reloadWant=true;tryReload();}
+function tryReload(){if(!reloadWant||reloadDone)return;if(busyNow()){setTimeout(tryReload,3000);return;}reloadDone=true;location.reload();}
+window.addEventListener("sogon-purged",()=>safeReload());
 if("serviceWorker"in navigator){
-  let reloaded=false;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload();});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>safeReload());
   navigator.serviceWorker.register("sw.js").then(reg=>{
     reg.update();
     setInterval(()=>reg.update(),60000);
