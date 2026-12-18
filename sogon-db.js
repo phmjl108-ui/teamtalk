@@ -35,7 +35,7 @@
     ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
       if(m.t==="hello"){offset=m.now-Date.now();return;}
       if(m.t==="purged"){window.dispatchEvent(new Event("sogon-purged"));return;}
-      if(m.t==="v"){const s=subsById.get(m.id);if(s)s.cb(new Snap(s.key,fix(m.v)));}
+      if(m.t==="v"){const s=subsById.get(m.id);if(s){s.last=fix(m.v);s.cb(new Snap(s.key,s.last));}}
       else if(m.t==="r"){const x=pend.get(m.r);if(!x)return;pend.delete(m.r);if("v" in m)m.v=fix(m.v);if(m.err)x.no(new Error(m.err));else x.ok(m);}};
     ws.onclose=ev=>{const was=open;open=false;listeners.forEach(f=>{try{f(false);}catch(e){}});
       if(ev&&ev.code===1006&&!was&&retry>2){fetch(S.url("/api/me"),{headers:S.headers()}).then(r=>{if(r.status===401)location.reload();}).catch(()=>{});}
@@ -45,6 +45,18 @@
   function later(){retry++;setTimeout(connect,Math.min(10000,500*Math.pow(1.6,retry)));}
   function req(o){return new Promise((ok,no)=>{const r=++reqN;o.r=r;pend.set(r,{msg:o,ok,no});raw(o);});}
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ws&&ws.readyState>1){retry=0;}});
+
+  // ---- 내 화면 먼저 반영 ----
+  const clone=v=>v==null?null:JSON.parse(JSON.stringify(v));
+  function putIn(root,parts,val){if(!parts.length)return val;let r=(root&&typeof root==="object")?root:{};const top=r;let n=r;for(let i=0;i<parts.length-1;i++){if(n[parts[i]]==null||typeof n[parts[i]]!=="object")n[parts[i]]={};n=n[parts[i]];}if(val==null)delete n[parts[parts.length-1]];else n[parts[parts.length-1]]=clone(val);return top;}
+  function getIn(v,parts){for(const k of parts){if(v==null||typeof v!=="object")return null;v=v[k];}return v===undefined?null:v;}
+  function applyQ(v,q){if(!q||v==null||typeof v!=="object")return v;let ks=Object.keys(v).sort(keyCmp);if(q.startAt!=null)ks=ks.filter(k=>keyCmp(k,String(q.startAt))>=0);if(q.endAt!=null)ks=ks.filter(k=>keyCmp(k,String(q.endAt))<=0);if(q.limitToLast)ks=ks.slice(-q.limitToLast);if(q.limitToFirst)ks=ks.slice(0,q.limitToFirst);const o={};ks.forEach(k=>o[k]=v[k]);return ks.length?o:null;}
+  function localWrite(writes){const hit=new Set();
+    subsById.forEach(s=>{if(!("last" in s))return;const sp=s.p?s.p.split("/"):[];let v=clone(s.last),ch=false;
+      for(const [p,val] of writes){const pp=p?p.split("/"):[];const n=Math.min(sp.length,pp.length);let ok=true;for(let i=0;i<n;i++)if(sp[i]!==pp[i]){ok=false;break;}if(!ok)continue;
+        if(pp.length>=sp.length)v=putIn(v,pp.slice(sp.length),val);else v=clone(getIn(val,sp.slice(pp.length)));ch=true;}
+      if(ch){if(v&&typeof v==="object"&&!Object.keys(v).length)v=null;s.last=applyQ(v,s.q);hit.add(s);}});
+    hit.forEach(s=>{try{s.cb(new Snap(s.key,s.last));}catch(e){console.error(e);}});}
 
   // ---- 스냅샷 ----
   class Snap{
@@ -74,8 +86,8 @@
     off(){this._subs.forEach(id=>{subsById.delete(id);raw({t:"unsub",id});});this._subs=[];}
     once(ev){return req({t:"get",p:this.path,q:this.q}).then(m=>new Snap(this.key,m.v));}
     get(){return this.once("value");}
-    set(v){return req({t:"set",p:this.path,v:v===undefined?null:v}).then(()=>{});}
-    update(o){return req({t:"upd",p:this.path,v:o||{}}).then(()=>{});}
+    set(v){v=v===undefined?null:v;localWrite([[this.path,v]]);return req({t:"set",p:this.path,v}).then(()=>{});}
+    update(o){o=o||{};localWrite(Object.keys(o).map(k=>[norm(this.path+"/"+k),o[k]]));return req({t:"upd",p:this.path,v:o}).then(()=>{});}
     remove(){return this.set(null);}
     push(v){const r=this.child(pushId());if(v!==undefined){const pr=r.set(v);r.then=pr.then.bind(pr);r.catch=pr.catch.bind(pr);}return r;}
     async transaction(fn){for(let i=0;i<20;i++){const cur=(await this.once("value")).val();const nv=fn(cur===null?null:JSON.parse(JSON.stringify(cur)));if(nv===undefined)return {committed:false,snapshot:new Snap(this.key,cur)};const m=await req({t:"cas",p:this.path,old:cur,v:nv});if(m.ok)return {committed:true,snapshot:new Snap(this.key,nv)};}throw new Error("transaction 실패");}
