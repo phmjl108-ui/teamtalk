@@ -1943,7 +1943,15 @@ try{const t=localStorage.getItem(LS+"_t");if(t)document.documentElement.setAttri
 updThemeIcon();
 // 시작: 접속 기록(로그인 상태·저장된 대화명)이 있으면 서버에 연결될 때까지 다시 시도하고 로그인 창은 띄우지 않음.
 // 로그인 창은 기록이 없거나 서버가 '로그인 필요'라고 답할 때만.
-(async()=>{let saved=null;try{saved=JSON.parse(localStorage.getItem(LS));}catch(e){}
+// 소곤 앱 창은 하나만: 먼저 열린 창이 잠금을 쥐고, 나중에 열린 창(바로가기·크롬 창 복원·중복 실행)은 스스로 닫힘
+function isAppWindow(){try{return matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: window-controls-overlay)").matches||matchMedia("(display-mode: minimal-ui)").matches;}catch(e){return false;}}
+function holdSingle(){return new Promise(res=>{if(!isAppWindow()||!navigator.locks){res(true);return;}
+  navigator.locks.request("sogon-app-window",{ifAvailable:true},lock=>{if(!lock){res(false);return;}res(true);return new Promise(()=>{});}).catch(()=>res(true));});}
+function closeDuplicate(){try{new BroadcastChannel("sogon-win").postMessage("dup");}catch(e){}window.close();
+  setTimeout(()=>{document.body.innerHTML='<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-family:sans-serif;color:#555"><b style="font-size:17px">소곤이 이미 다른 창에 열려 있어요</b><span style="font-size:14px">이 창은 닫아 주세요.</span></div>';},300);}
+try{new BroadcastChannel("sogon-win").onmessage=e=>{if(e.data==="dup")try{window.focus();}catch(x){}};}catch(e){}
+(async()=>{if(!(await holdSingle())){closeDuplicate();return;}
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(LS));}catch(e){}
   const known=!!(SOGON.token()||(saved&&saved.nick));
   for(let n=0;;n++){
     let a=null,net=false;
