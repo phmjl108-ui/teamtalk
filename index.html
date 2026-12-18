@@ -317,11 +317,12 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
 .ch .act .icon{width:16px;height:16px}
 /* 메시지 hover 액션 툴바(모아진 둥근 바) */
 .msg{position:relative}
-.msgacts{display:inline-flex;align-items:center;gap:0;align-self:flex-end;flex-shrink:0;margin-bottom:2px;background:rgba(0,0,0,.07);border-radius:7px;padding:1px;opacity:0;pointer-events:none;transition:opacity .1s}
-.msg:hover .msgacts{opacity:1;pointer-events:auto}
+.msgacts{display:none;align-items:center;gap:0;align-self:flex-end;flex-shrink:0;margin-bottom:1px;background:rgba(255,255,255,.4);border-radius:7px;padding:1px}
+.msg:hover .msgacts{display:inline-flex}
+.msg:hover .hasacts .binfo{display:none}
 @media(hover:none){.msgacts{display:none}.msg .bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
-.msgacts button{background:none;border:0;color:rgba(0,0,0,.55);cursor:pointer;padding:3px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
-.msgacts button:hover{background:rgba(0,0,0,.08);color:rgba(0,0,0,.8)}
+.msgacts button{background:none;border:0;color:rgba(0,0,0,.6);cursor:pointer;padding:3px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+.msgacts button:hover{background:rgba(255,255,255,.55);color:rgba(0,0,0,.85)}
 .msgacts button .icon{width:16px;height:16px}
 :root[data-theme="dark"] .msgacts{background:rgba(255,255,255,.12)}:root[data-theme="dark"] .msgacts button{color:rgba(255,255,255,.7)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .msgacts{background:rgba(255,255,255,.12)}:root:not([data-theme="light"]) .msgacts button{color:rgba(255,255,255,.7)}}
@@ -329,7 +330,8 @@ label.chp{cursor:pointer;transition:background .15s}label.chp:hover{background:v
 .msgsheetov.show{display:flex}
 .msgsheet{width:100%;max-width:480px;margin:10px;background:var(--panel);border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.28);animation:sheetin .18s ease}
 @keyframes sheetin{from{transform:translateY(12px);opacity:.6}to{transform:none;opacity:1}}
-.msgsheet .sheetitem{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--txt);font-size:16px;padding:15px 20px;cursor:pointer;text-align:left;border-bottom:.5px solid var(--line)}
+.msgsheet .sheetitem{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--txt);font-size:16px;padding:13px 22px;cursor:pointer;text-align:left}
+.sheetsep{height:1px;background:var(--line);margin:4px 0}
 .msgsheet .sheetitem:active{background:var(--hover)}
 .msgsheet .sheetitem .si-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .msgsheet .sheetitem .si-ic svg{width:20px;height:20px}
@@ -1205,7 +1207,8 @@ function renderFeed(){
     const acts=document.createElement("div");acts.className="msgacts";
     const qb=document.createElement("button");qb.innerHTML=svgIcon("corner");qb.title="답장";qb.setAttribute("aria-label","답장");qb.onclick=()=>startReply(m);acts.appendChild(qb);
     const xb=document.createElement("button");xb.innerHTML=svgIcon("emoadd");xb.title="공감";xb.setAttribute("aria-label","공감 남기기");xb.onclick=e=>{e.stopPropagation();openRxPick(xb,m);};acts.appendChild(xb);
-    row.appendChild(acts);
+    const lastRow=[...col.children].reverse().find(x=>x.classList&&x.classList.contains("bubrow"));
+    if(lastRow){lastRow.appendChild(acts);lastRow.classList.add("hasacts");}else row.appendChild(acts);
     }
     // 고정·수정·삭제는 마우스 오른쪽 클릭 메뉴(열람 중 관리자는 삭제만)
     if(!m.__deleted&&!m.__gone&&(!peek||isAdmin()))row.addEventListener("contextmenu",e=>openMsgCtx(e,m,mine));
@@ -1234,13 +1237,19 @@ function openMsgSheet(m){
   const mine=m.cid?m.cid===clientId:(m.u===me);
   const box=el("msgSheetInner");box.innerHTML="";
   try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}
-  const add=(label,icon,cls,fn)=>{const b=document.createElement("button");b.className="sheetitem"+(cls?(" "+cls):"");b.innerHTML='<span class="si-ic">'+icon+'</span><span>'+label+'</span>';b.onclick=()=>{closeMsgSheet();fn();};box.appendChild(b);};
+  // PC 오른쪽 클릭 메뉴와 같은 구성·순서(글자만, 묶음 구분선). 공감은 위 이모지 줄
+  const add=(label,fn)=>{const b=document.createElement("button");b.className="sheetitem";b.textContent=label;b.onclick=()=>{closeMsgSheet();fn();};box.appendChild(b);};
+  const sep=()=>{const d=document.createElement("div");d.className="sheetsep";box.appendChild(d);};
   if(!peek){const rx=document.createElement("div");rx.className="sheetrx";rxQuick().forEach(em=>{const b=document.createElement("button");b.textContent=em;b.onclick=()=>{closeMsgSheet();toggleRx(m,em);};rx.appendChild(b);});const mb=document.createElement("button");mb.textContent="＋";mb.style.cssText="font-size:24px;color:var(--muted)";mb.setAttribute("aria-label","이모지 더 보기");mb.onclick=()=>{closeMsgSheet();openRxAll(m);};rx.appendChild(mb);box.appendChild(rx);}
-  if(!peek)add("답장",svgIcon("quote"),"",()=>startReply(m));
-  if(!peek&&!threadCounts[m.__key])add("댓글",svgIcon("reply"),"",()=>toggleThread(m.__key));
-  if(!peek)add("고정",svgIcon("pin"),"",()=>pinMsg(m));
-  if(!peek&&canEditMsg(m,mine))add("수정",svgIcon("edit"),"",()=>openEditMsg(m));
-  if(mine||isAdmin())add("삭제",svgIcon("trash"),"sheetdel",()=>deleteMsg(m.__key));
+  const groups=[];
+  if(!peek)groups.push([["답장",()=>startReply(m)]]);
+  if(!peek)groups.push([threadCounts[m.__key]?null:["댓글",()=>toggleThread(m.__key)],["고정",()=>pinMsg(m)]].filter(Boolean));
+  const g3=[];if(m.t&&!m.stk&&!m.bgReq)g3.push(["복사",()=>{try{navigator.clipboard.writeText(m.t);toast("복사","메시지를 복사했어요.",cur);}catch(x){}}]);
+  if(!peek&&canEditMsg(m,mine))g3.push(["수정",()=>openEditMsg(m)]);
+  if(mine||isAdmin())g3.push([mine?"삭제":"삭제(관리자)",()=>deleteMsg(m.__key)]);
+  if(g3.length)groups.push(g3);
+  groups.filter(g=>g.length).forEach((g,i)=>{if(i)sep();g.forEach(([lb,fn])=>add(lb,fn));});
+  sep();
   const c=document.createElement("button");c.className="sheetitem sheetcancel";c.textContent="취소";c.onclick=closeMsgSheet;box.appendChild(c);
   el("msgSheet").classList.add("show");
 }
