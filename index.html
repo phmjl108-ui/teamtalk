@@ -1071,7 +1071,7 @@ function renderCh(){
   updateAppBadge();
 }
 
-let currentArr=[], forceBottom=false, peek=false, deletedArr=[];
+let currentArr=[], forceBottom=false, peek=false, deletedArr=[], delRef=null;
 function dmLabel(ck){try{const ids=ck.slice(3).split("__");return ids.map(id=>(profiles[id]&&profiles[id].name)||"?").join(" ↔ ");}catch(e){return "1:1 대화";}}
 function attachFeed(){
   applyDeco();
@@ -1084,7 +1084,9 @@ function attachFeed(){
   if(pinRef)pinRef.off();pinRef=db.ref("pinned/"+cur);pinRef.on("value",s=>renderPinBar(s.val()));
   if(readRef)readRef.off();readMap={};readRef=db.ref("reads/"+cur);readRef.on("value",s=>{readMap=s.val()||{};renderFeed();});
   deletedArr=[];
-  if(isAdmin()){const ck=cur;db.ref("deleted").once("value").then(s=>{if(cur!==ck)return;deletedArr=[];s.forEach(c=>{const v=c.val();if(!v||v.sys)return;const match=(v.ck===ck)||(!v.ck&&!isDM(ck)&&v.conv===("# "+ck));if(match)deletedArr.push(Object.assign({__key:"del_"+c.key,__deleted:true},v));});renderFeed();}).catch(()=>{});}
+  // 관리자: 삭제된 원래 글은 실시간으로 받음(밤 11시 정리되면 화면에서도 바로 사라짐)
+  if(delRef){delRef.off();delRef=null;}
+  if(isAdmin()){const ck=cur;delRef=db.ref("deleted");delRef.on("value",s=>{if(cur!==ck)return;deletedArr=[];s.forEach(c=>{const v=c.val();if(!v||v.sys)return;const match=(v.ck===ck)||(!v.ck&&!isDM(ck)&&v.conv===("# "+ck));if(match)deletedArr.push(Object.assign({__key:"del_"+c.key,__deleted:true},v));});renderFeed();});}
   if(threadCntRef)threadCntRef.off();threadCounts={};threadAll={};threadCntRef=db.ref(threadBase(cur));
   threadCntRef.on("value",s=>{threadCounts={};threadAll={};s.forEach(p=>{const arr=[];p.forEach(c=>{arr.push(Object.assign({__key:c.key},c.val()));});threadAll[p.key]=arr;threadCounts[p.key]=arr.length;});renderFeed();});
   listenTyping(cur);
